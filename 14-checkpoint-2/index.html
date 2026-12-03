@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Week 2 checkpoint: Go for PHP developers, week 2 day 7 | Go Playbook</title>
+<meta name="description" content="Week 2 checkpoint for Go beginners coming from PHP: fix five broken programs (a value receiver, a lost error chain, a struct in a map, an interface signature, a test that cannot fail) and pass logstat v2’s exit check.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/14-checkpoint-2/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Week 2 checkpoint: Go for PHP developers, week 2 day 7 | Go Playbook">
+<meta property="og:description" content="Week 2 checkpoint for Go beginners coming from PHP: fix five broken programs (a value receiver, a lost error chain, a struct in a map, an interface signature, a test that cannot fail) and pass logstat v2’s exit check.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/14-checkpoint-2/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Week 2 checkpoint: Go for PHP developers, week 2 day 7 | Go Playbook">
+<meta name="twitter:description" content="Week 2 checkpoint for Go beginners coming from PHP: fix five broken programs (a value receiver, a lost error chain, a struct in a map, an interface signature, a test that cannot fail) and pass logstat v2’s exit check.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 2, Day 7: Week 2 checkpoint","description":"Week 2 checkpoint for Go beginners coming from PHP: fix five broken programs (a value receiver, a lost error chain, a struct in a map, an interface signature, a test that cannot fail) and pass logstat v2’s exit check.","url":"https://sha-hin.github.io/go-playbook/14-checkpoint-2/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/14-checkpoint-2/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["go vet","staticcheck","errors","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 2, Day 7: Week 2 checkpoint","item":"https://sha-hin.github.io/go-playbook/14-checkpoint-2/"}]}]}</script>
+</head>
+<body data-page="14-checkpoint-2" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 2 · Methods, interfaces, errors, tests › Day 7 · lesson 14 of 42 · 20 min reading + 1–2 h practice</p>
+<h1>Week 2 checkpoint</h1>
+<p class="subtitle">go vet and staticcheck clean, every error checked, and every failure ends in a clear message.</p>
+<p class="tags"><span class="ptag">go vet</span><span class="ptag">staticcheck</span><span class="ptag">errors</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#1-a-counter-that-does-not-count">1. A counter that does not count</a></li><li><a href="#2-the-waiting-list-that-never-opens">2. The waiting list that never opens</a></li><li><a href="#3-extending-a-booking-in-a-map">3. Extending a booking in a map</a></li><li><a href="#4-a-notifier-that-almost-fits">4. A notifier that almost fits</a></li><li><a href="#5-a-test-that-cannot-fail">5. A test that cannot fail</a></li><li><a href="#the-logstat-v2-exit-check">The logstat v2 exit check</a></li><li><a href="#php">What PHP would have done</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>Five broken programs, one for each idea of this week. Two do not compile; three compile and give a wrong answer, and one of those hides inside a test that passes.</p><p>For each: run it, say in one sentence what went wrong, then fix it. Write your sentence down before you open the answer. If any of them takes you more than 15 minutes, re-read that lesson before Week 3.</p></section>
+<section id="1-a-counter-that-does-not-count"><h2>1. A counter that does not count</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Counter</span> <span class="k">struct</span> {
+	Confirmed <span class="k">int</span>
+}
+
+<span class="k">func</span> (c <span class="t">Counter</span>) <span class="f">Add</span>() {
+	c.Confirmed++
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> counter <span class="t">Counter</span>
+	<span class="k">for</span> i := <span class="n">0</span>; i &lt; <span class="n">3</span>; i++ {
+		counter.<span class="f">Add</span>()
+	}
+
+	fmt.<span class="f">Println</span>(<span class="s">&quot;confirmed:&quot;</span>, counter.Confirmed)
+}</code></pre>
+</div><div class="output failed"><span>staticcheck ./...</span><pre><code><span class="c">main.go:10:2:</span> ineffective assignment to field Counter.Confirmed <span class="w">(SA4005)</span></code></pre></div><div class="output"><span>$ go run .</span><pre><code>confirmed: 0</code></pre></div></div><div class="block"><details class="solution"><summary>Show the solution</summary><p><b>One sentence:</b> <code>Add</code> has a value receiver, so each call changed a copy of the counter and threw it away; staticcheck says the assignment is never seen.</p><p><b>The fix:</b> a pointer receiver, because the method changes its value (<a href="../08-pointers-methods/">the pointers lesson</a>).</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Counter</span> <span class="k">struct</span> {
+	Confirmed <span class="k">int</span>
+}
+
+<span class="k">func</span> (c *<span class="t">Counter</span>) <span class="f">Add</span>() {
+	c.Confirmed++
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> counter <span class="t">Counter</span>
+	<span class="k">for</span> i := <span class="n">0</span>; i &lt; <span class="n">3</span>; i++ {
+		counter.<span class="f">Add</span>()
+	}
+
+	fmt.<span class="f">Println</span>(<span class="s">&quot;confirmed:&quot;</span>, counter.Confirmed)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>confirmed: 3</code></pre></div></details></div></div></section>
+<section id="2-the-waiting-list-that-never-opens"><h2>2. The waiting list that never opens</h2><div class="blocks"><div class="block"><p>A guest asks for a fully booked flat and should be offered the waiting list:</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+)
+
+<span class="k">var</span> <span class="t">ErrFullyBooked</span> = errors.<span class="f">New</span>(<span class="s">&quot;fully booked&quot;</span>)
+
+<span class="k">func</span> <span class="f">reserve</span>(property <span class="k">string</span>) <span class="k">error</span> {
+	<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reserving %s: %v&quot;</span>, property, ErrFullyBooked)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	err := <span class="f">reserve</span>(<span class="s">&quot;nyhavn&quot;</span>)
+
+	<span class="k">if</span> errors.<span class="f">Is</span>(err, ErrFullyBooked) {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;offer the waiting list&quot;</span>)
+		<span class="k">return</span>
+	}
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;show an error page:&quot;</span>, err)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>show an error page: reserving nyhavn: fully booked</code></pre></div></div><div class="block"><details class="solution"><summary>Show the solution</summary><p><b>One sentence:</b> <code>%v</code> copied the sentinel’s text into the message but did not keep the error itself, so <code>errors.Is</code> found nothing in the chain.</p><p><b>The fix:</b> <code>%w</code> (<a href="../10-error-wrapping/">the error-wrapping lesson</a>).</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+)
+
+<span class="k">var</span> <span class="t">ErrFullyBooked</span> = errors.<span class="f">New</span>(<span class="s">&quot;fully booked&quot;</span>)
+
+<span class="k">func</span> <span class="f">reserve</span>(property <span class="k">string</span>) <span class="k">error</span> {
+	<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reserving %s: %w&quot;</span>, property, ErrFullyBooked)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	err := <span class="f">reserve</span>(<span class="s">&quot;nyhavn&quot;</span>)
+
+	<span class="k">if</span> errors.<span class="f">Is</span>(err, ErrFullyBooked) {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;offer the waiting list&quot;</span>)
+		<span class="k">return</span>
+	}
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;show an error page:&quot;</span>, err)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>offer the waiting list</code></pre></div></details></div></div></section>
+<section id="3-extending-a-booking-in-a-map"><h2>3. Extending a booking in a map</h2><div class="blocks"><div class="block"><div class="codebox broken">
+<div class="filehead"><span class="path">main.go</span><span class="badge">does not compile</span></div>
+<pre class="code rejected"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Booking</span> <span class="k">struct</span> {
+	Guest  <span class="k">string</span>
+	Nights <span class="k">int</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	bookings := <span class="k">map</span>[<span class="k">int</span>]<span class="t">Booking</span>{
+		<span class="n">1042</span>: {Guest: <span class="s">&quot;Astrid&quot;</span>, Nights: <span class="n">3</span>},
+	}
+
+	bookings[<span class="n">1042</span>].Nights++
+
+	fmt.<span class="f">Println</span>(bookings[<span class="n">1042</span>])
+}</code></pre>
+</div><div class="output compiler"><span>go build</span><pre><code><span class="c"># hello</span>
+<span class="c">./main.go:15:2:</span> cannot assign to struct field bookings[1042].Nights in map</code></pre></div></div><div class="block"><details class="solution"><summary>Show the solution</summary><p><b>One sentence:</b> a map gives back a copy of the struct stored under a key, and changing a field of that temporary copy would be lost, so Go refuses.</p><p><b>The fix:</b> store pointers, <code>map[int]*Booking</code>, when the values must be changed in place (<a href="../08-pointers-methods/">the pointers lesson</a>). The other fix is to read the struct, change it, and store it back: <code>b := bookings[1042]; b.Nights++; bookings[1042] = b</code>.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Booking</span> <span class="k">struct</span> {
+	Guest  <span class="k">string</span>
+	Nights <span class="k">int</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	bookings := <span class="k">map</span>[<span class="k">int</span>]*<span class="t">Booking</span>{
+		<span class="n">1042</span>: {Guest: <span class="s">&quot;Astrid&quot;</span>, Nights: <span class="n">3</span>},
+	}
+
+	<span class="k">if</span> b, ok := bookings[<span class="n">1042</span>]; ok {
+		b.Nights++
+	}
+
+	fmt.<span class="f">Println</span>(*bookings[<span class="n">1042</span>])
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>{Astrid 4}</code></pre></div><p>With pointers in the map, a missing key gives <code>nil</code>, and <code>nil.Nights</code> panics. The comma-ok check guards against it.</p></details></div></div></section>
+<section id="4-a-notifier-that-almost-fits"><h2>4. A notifier that almost fits</h2><div class="blocks"><div class="block"><div class="codebox broken">
+<div class="filehead"><span class="path">main.go</span><span class="badge">does not compile</span></div>
+<pre class="code rejected"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Notifier</span> <span class="k">interface</span> {
+	<span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span>
+}
+
+<span class="k">type</span> <span class="t">SlackNotifier</span> <span class="k">struct</span> {
+	Channel <span class="k">string</span>
+}
+
+<span class="k">func</span> (s <span class="t">SlackNotifier</span>) <span class="f">Notify</span>(message <span class="k">string</span>) {
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;slack %s: %s\n&quot;</span>, s.Channel, message)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> n <span class="t">Notifier</span> = <span class="t">SlackNotifier</span>{Channel: <span class="s">&quot;#ops&quot;</span>}
+
+	<span class="k">if</span> err := n.<span class="f">Notify</span>(<span class="s">&quot;booking 1042 failed to sync&quot;</span>); err != <span class="k">nil</span> {
+		fmt.<span class="f">Println</span>(err)
+	}
+}</code></pre>
+</div><div class="output compiler"><span>go build</span><pre><code><span class="c"># hello</span>
+<span class="c">./main.go:18:19:</span> cannot use SlackNotifier{…} (value of struct type SlackNotifier) as Notifier value in variable declaration: SlackNotifier does not implement Notifier (wrong type for method Notify)
+		have Notify(string)
+		want Notify(string) error</code></pre></div></div><div class="block"><details class="solution"><summary>Show the solution</summary><p><b>One sentence:</b> an interface matches on the whole signature, and this <code>Notify</code> returns nothing where the interface wants an <code>error</code>.</p><p><b>The fix:</b> match the signature (<a href="../09-interfaces/">the interfaces lesson</a>). A real Slack notifier makes an HTTP call that can fail, so it needs to return an error anyway.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Notifier</span> <span class="k">interface</span> {
+	<span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span>
+}
+
+<span class="k">type</span> <span class="t">SlackNotifier</span> <span class="k">struct</span> {
+	Channel <span class="k">string</span>
+}
+
+<span class="k">func</span> (s <span class="t">SlackNotifier</span>) <span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span> {
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;slack %s: %s\n&quot;</span>, s.Channel, message)
+	<span class="k">return</span> <span class="k">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> n <span class="t">Notifier</span> = <span class="t">SlackNotifier</span>{Channel: <span class="s">&quot;#ops&quot;</span>}
+
+	<span class="k">if</span> err := n.<span class="f">Notify</span>(<span class="s">&quot;booking 1042 failed to sync&quot;</span>); err != <span class="k">nil</span> {
+		fmt.<span class="f">Println</span>(err)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>slack #ops: booking 1042 failed to sync</code></pre></div></details></div></div></section>
+<section id="5-a-test-that-cannot-fail"><h2>5. A test that cannot fail</h2><div class="blocks"><div class="block"><p><code>Between(3, 7)</code> should be 4 nights. The test passes:</p><div class="codebox">
+<div class="filehead"><span class="path">nights/nights_test.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> nights
+
+<span class="k">import</span> <span class="s">&quot;testing&quot;</span>
+
+<span class="k">func</span> <span class="f">TestBetween</span>(t *testing.T) {
+	tests := []<span class="k">struct</span> {
+		checkIn, checkOut, want <span class="k">int</span>
+	}{
+		{checkIn: <span class="n">3</span>, checkOut: <span class="n">7</span>, want: <span class="n">4</span>},
+		{checkIn: <span class="n">1</span>, checkOut: <span class="n">2</span>, want: <span class="n">1</span>},
+	}
+
+	<span class="k">for</span> _, tt := <span class="k">range</span> tests {
+		got := <span class="f">Between</span>(tt.checkIn, tt.checkOut)
+		<span class="k">if</span> got != tt.want {
+			t.<span class="f">Logf</span>(<span class="s">&quot;Between(%d, %d) = %d, want %d&quot;</span>, tt.checkIn, tt.checkOut, got, tt.want)
+		}
+	}
+}</code></pre>
+</div><div class="output"><span>$ go test</span><pre><code><span class="g">PASS</span>
+<span class="g">ok  	nights	0.002s</span></code></pre></div></div><div class="block"><details class="solution"><summary>Show the solution</summary><p><b>One sentence:</b> <code>t.Logf</code> only writes a note, shown with <code>-v</code>; it does not mark the test as failed, so the test passed while <code>Between</code> was wrong.</p><p><b>The fix:</b> <code>t.Errorf</code> (<a href="../12-tests/">the tests lesson</a>). Now the test fails, and shows the real bug: <code>Between</code> adds 1, counting days instead of nights.</p><div class="codebox changed">
+<div class="filehead"><span class="path">nights/nights_test.go</span><span class="badge">changed since the version above: <span class="plus">+1</span> <span class="minus">−1</span></span></div>
+<pre class="code diff" data-copy="package nights
+
+import &quot;testing&quot;
+
+func TestBetween(t *testing.T) {
+	tests := []struct {
+		checkIn, checkOut, want int
+	}{
+		{checkIn: 3, checkOut: 7, want: 4},
+		{checkIn: 1, checkOut: 2, want: 1},
+	}
+
+	for _, tt := range tests {
+		got := Between(tt.checkIn, tt.checkOut)
+		if got != tt.want {
+			t.Errorf(&quot;Between(%d, %d) = %d, want %d&quot;, tt.checkIn, tt.checkOut, got, tt.want)
+		}
+	}
+}"><code><details class="fold"><summary>12 unchanged lines</summary><span class="ln"><span class="k">package</span> nights</span><span class="ln"> </span><span class="ln"><span class="k">import</span> <span class="s">&quot;testing&quot;</span></span><span class="ln"> </span><span class="ln"><span class="k">func</span> <span class="f">TestBetween</span>(t *testing.T) {</span><span class="ln">	tests := []<span class="k">struct</span> {</span><span class="ln">		checkIn, checkOut, want <span class="k">int</span></span><span class="ln">	}{</span><span class="ln">		{checkIn: <span class="n">3</span>, checkOut: <span class="n">7</span>, want: <span class="n">4</span>},</span><span class="ln">		{checkIn: <span class="n">1</span>, checkOut: <span class="n">2</span>, want: <span class="n">1</span>},</span><span class="ln">	}</span><span class="ln"> </span></details><span class="ln">	<span class="k">for</span> _, tt := <span class="k">range</span> tests {</span><span class="ln">		got := <span class="f">Between</span>(tt.checkIn, tt.checkOut)</span><span class="ln">		<span class="k">if</span> got != tt.want {</span><span class="ln del">			t.<span class="f">Logf</span>(<span class="s">&quot;Between(%d, %d) = %d, want %d&quot;</span>, tt.checkIn, tt.checkOut, got, tt.want)</span><span class="ln add">			t.<span class="f">Errorf</span>(<span class="s">&quot;Between(%d, %d) = %d, want %d&quot;</span>, tt.checkIn, tt.checkOut, got, tt.want)</span><span class="ln">		}</span><span class="ln">	}</span><span class="ln">}</span></code></pre>
+</div><div class="output failed"><span>$ go test</span><pre><code><span class="e">--- FAIL: TestBetween (0.00s)</span>
+    nights_test.go:16: Between(3, 7) = 5, want 4
+    nights_test.go:16: Between(1, 2) = 2, want 1
+<span class="e">FAIL</span>
+<span class="e">exit status 1</span>
+<span class="e">FAIL	nights	0.002s</span></code></pre></div><p>Then fix <code>Between</code> to <code>return checkOut - checkIn</code>, and the test passes for the right reason. The habit that catches this: make a new test fail once on purpose before you trust it passing.</p></details></div></div></section>
+<section id="the-logstat-v2-exit-check"><h2>The logstat v2 exit check</h2><p>Before Week 3, your logstat from <a href="../13-logstat-v2/">the build day</a> must pass every line of this table.</p><div class="blocks"><div class="block"><div class="tablewrap"><table><thead><tr><th scope="col">Check</th><th scope="col">How</th></tr></thead>
+<tbody><tr><th scope="row">The module path is your repository’s path</th><td><code>head -1 go.mod</code> shows <code>module github.com/…/logstat</code></td></tr><tr><th scope="row">Parsing lives in <code>internal/logparse</code>, and <code>main.go</code> has no parsing code</th><td>Read <code>main.go</code>: flags, validation, <code>run</code>, exit codes.</td></tr><tr><th scope="row"><code>count</code> reads an <code>io.Reader</code> and is tested without a file</th><td><code>grep -n &quot;os.Open&quot; stats.go</code> prints nothing</td></tr><tr><th scope="row">Every rejected line from your real logs is a test case</th><td>Add the ones you met; they are the next regression.</td></tr><tr><th scope="row"><code>-min LOUD</code> and an unknown flag exit with 2, a missing file with 1</th><td><code>./logstat -min LOUD x.log; echo $?</code></td></tr><tr><th scope="row">Errors passed up use <code>%w</code></th><td>Search for <code>%v</code> next to an <code>err</code>: each one left is there on purpose.</td></tr><tr><th scope="row"><code>gofmt -l .</code>, <code>go vet ./...</code> and <code>staticcheck ./...</code> print nothing; <code>go test ./...</code> passes</th><td>Run all four.</td></tr><tr><th scope="row">Installable</th><td><code>go install github.com/…/logstat@latest</code> on another machine</td></tr></tbody></table></div></div></div></section>
+<section id="php" class="laravel"><h2>What PHP would have done</h2><p>The same five mistakes in PHP:</p><div class="blocks"><div class="block"><div class="tablewrap"><table><thead><tr><th scope="col">Mistake</th><th scope="col">PHP</th><th scope="col">Go</th></tr></thead>
+<tbody><tr><th scope="row">1. A method that changes a copy</th><td>Impossible: <code>$this</code> is always the object</td><td>A value receiver changes a copy; staticcheck warns</td></tr><tr><th scope="row">2. Losing the cause</th><td><code>new RuntimeException($e-&gt;getMessage())</code> without <code>previous:</code>: the same bug</td><td><code>%v</code> instead of <code>%w</code></td></tr><tr><th scope="row">3. Changing a struct inside a map</th><td>Arrays of arrays: changes a copy silently, or works with <code>&amp;</code></td><td>Compile error</td></tr><tr><th scope="row">4. A method that almost fits an interface</th><td>Fatal error when the class is loaded, if it says <code>implements</code></td><td>Compile error where the value is used as the interface</td></tr><tr><th scope="row">5. A test that cannot fail</th><td>An assertion that is never reached: the same bug</td><td><code>t.Logf</code> instead of <code>t.Errorf</code></td></tr></tbody></table></div></div></div></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>A test you have never seen fail proves nothing: break the code once and watch it fail.</li></ul>
+<button type="button" class="donebtn" data-scene="14" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Week 3 starts with JSON: struct tags, and what happens to fields the JSON does not have.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../13-logstat-v2/"><small>← Week 2 · Day 6</small>Build logstat v2</a>
+<span class="soon"><small>Week 3 · Day 1, coming soon</small>JSON and struct tags</span>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":false,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":false,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":false,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":false,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":false,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":false,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":false,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":false,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":false,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":false,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":false,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":false,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":false,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":false,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

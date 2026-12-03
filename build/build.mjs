@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { esc, inline, paras, codeHtml, changedFileHtml, svg, markers, registerLessons } from './render.mjs';
-import { codeBlocks, langOf, blockKey, filePathOf } from './blocks.mjs';
+import { codeBlocks, langOf, blockKey, filePathOf, moduleBase } from './blocks.mjs';
 import { SETUP, WEEKS, LESSONS, weekOf } from '../content/course.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,7 +55,7 @@ const lastSeen = new Map();
 for (const [where, body] of [['Day 0', setup], ...ready.map(l => [`lesson ${l.n}`, BODY[l.slug]])]) {
   for (const b of codeBlocks(body)) {
     if (!b.module || b.module === 'hello' || b.noTrack || b.fragment || b.hideCode || langOf(b) !== 'go') continue;
-    const key = `${b.module}/${filePathOf(b)}`;
+    const key = `${moduleBase(b)}/${filePathOf(b)}`;   // logstat and github.com/you/logstat are the same tool
     const seen = lastSeen.get(key);
     if (!b.broken) {
       if (b.rewrite) b.isRewrite = true;
@@ -190,7 +190,7 @@ function resultHtml(b) {
   if (r.output === undefined) return lint;
   const run = b.run === true ? {} : b.run;
   const quoteArg = a => (/[\s'"*?&|<>$]/.test(a) || a === '' ? `"${a}"` : a);
-  const cmd = [run.binary ? `$ ./${b.module || 'hello'}` : '$ go run .', ...(run.args || []).map(quoteArg), ...(run.stdin !== undefined && run.showStdin ? [`< ${run.showStdin}`] : [])].join(' ');
+  const cmd = [run.binary ? `$ ./${moduleBase(b)}` : '$ go run .', ...(run.args || []).map(quoteArg), ...(run.stdin !== undefined && run.showStdin ? [`< ${run.showStdin}`] : [])].join(' ');
   const text = r.output;
   const input = run.showStdin && run.stdin !== undefined ? outputBox(run.showStdin, esc(run.stdin), 'input') : '';
   const exit = run.binary && r.exit ? `\n<span class="exit">exit code ${r.exit}</span>` : '';

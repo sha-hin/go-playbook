@@ -237,5 +237,213 @@
   "110782fbccfa8eeb": {
     "output": "average: 4.4",
     "exit": 0
+  },
+  "8dccd1c1f70cef6d": {
+    "output": "inside:  4\noutside: 3",
+    "exit": 0
+  },
+  "01eaf9d20b1cda4c": {
+    "output": "5",
+    "exit": 0
+  },
+  "8ca4bc49e5c5b3fc": {
+    "output": "1 1\n*int",
+    "exit": 0
+  },
+  "eb9427a06eb5c2dc": {
+    "output": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal SIGSEGV: segmentation violation code=0x1 addr=0x10 pc=0x499e56]\n\ngoroutine 1 [running]:\nmain.main()\n\t/tmp/go-playbook/hello/main.go:13 +0x16\nexit status 2",
+    "exit": 1
+  },
+  "a54cbe9a1b658738": {
+    "output": "38850",
+    "exit": 0
+  },
+  "8d684ea1e223330b": {
+    "output": "nights: 5\nerror: a stay cannot be longer than 28 nights\nnights: 5",
+    "exit": 0
+  },
+  "80a1212bc729374a": {
+    "output": "INFO false\nERROR true\nLevel(9) true",
+    "exit": 0
+  },
+  "f5c7255f9ac1c7b5": {
+    "output": "after discountAll: [34965 81585]\ninside addFee: [34965 81585 4500]\nafter addFee:      [34965 81585]",
+    "exit": 0
+  },
+  "1eb70593bd172637": {
+    "output": "error: Astrid is already on the list\nerror: the list is full at 3 guests\nguests: 3 [Astrid Bjorn Clara]",
+    "exit": 0
+  },
+  "43a62d01005ee913": {
+    "output": "email to ops@example.com: booking 1042 failed to sync\nslack #ops: booking 1042 failed to sync",
+    "exit": 0
+  },
+  "beff6a88f9c74813": {
+    "compiler": "# hello\n./main.go:19:19: cannot use SMSNotifier{…} (value of struct type SMSNotifier) as Notifier value in variable declaration: SMSNotifier does not implement Notifier (missing method Notify)"
+  },
+  "4f8bcbdea20e5e3c": {
+    "compiler": "# hello\n./main.go:21:19: cannot use counter (variable of struct type CountingNotifier) as Notifier value in variable declaration: CountingNotifier does not implement Notifier (method Notify has pointer receiver)"
+  },
+  "94e0aec2c1f42161": {
+    "output": "WARNING\nlevel WARNING, number 2\n[INFO ERROR]",
+    "exit": 0
+  },
+  "5971045ff167854a": {
+    "output": "INFO     4\nWARNING  1\nERROR    2\nthe buffer holds 33 bytes",
+    "exit": 0
+  },
+  "8f25825da0fde9fb": {
+    "output": "text of 6 bytes\nthe number 42\na list of 2 values\nsomething else: float64\nnothing",
+    "exit": 0
+  },
+  "4bf67396ea9e5e09": {
+    "output": "event: booking.confirmed\nnot an int; count is the zero value: 0",
+    "exit": 0
+  },
+  "6c63812736c78620": {
+    "output": "10% off              34965\nfee of 4500 cents    39465",
+    "exit": 0
+  },
+  "af1202f16f7af80c": {
+    "output": "import failed: booking 1042: parsing nights: strconv.Atoi: parsing \"three\": invalid syntax\nexit status 1",
+    "exit": 1
+  },
+  "b2fc67c7fb555414": {
+    "output": "no config file yet; using the defaults",
+    "exit": 0
+  },
+  "d1591abf1a46bae0": {
+    "output": "offer the waiting list: reserving nyhavn: fully booked",
+    "exit": 0
+  },
+  "b2f0fce6c87aef6f": {
+    "output": "reserving nyhavn: fully booked | true\nreserving nyhavn: fully booked | false",
+    "exit": 0
+  },
+  "ee4f3082052d7393": {
+    "output": "422: field \"guests\" must be at least 1",
+    "exit": 0
+  },
+  "5f40cefcce69e796": {
+    "lint": {
+      "vet": "",
+      "staticcheck": "main.go:28:14: this comparison is never true (SA4023)\n\tmain.go:26:9: the lhs of the comparison is the 1st return value of this function call\n\tmain.go:21:6: hello.check never returns a nil interface value"
+    },
+    "output": "false\n*main.ValidationError",
+    "exit": 0
+  },
+  "bd89b1e434994b5d": {
+    "output": "imported 1042\nbad row: row with 1 fields: bad row\ninvalid guests: must be a number from 1 to 6\nimported 1045",
+    "exit": 0
+  },
+  "8084034355fb89b7": {},
+  "5c4673eb826e7dd3": {
+    "output": "388.50 EUR\n45.00 EUR",
+    "exit": 0
+  },
+  "689e5332e714614c": {},
+  "ba5b88a3ff4ac94b": {
+    "output": "43350",
+    "exit": 0
+  },
+  "00de756463c4d55b": {
+    "compiler": "# bookings\n./main.go:10:22: undefined: pricing.cleaningFeeCents"
+  },
+  "c22d679508e3ab21": {},
+  "df6de2187b299523": {
+    "compiler": "# bookings\n./main.go:9:25: cannot refer to unexported field nights in struct literal of type pricing.Quote\n./main.go:9:36: cannot refer to unexported field nightlyCents in struct literal of type pricing.Quote"
+  },
+  "1956ff481054ec3b": {
+    "output": "parsed: WARNING 2\nerror: unknown level \"LOUD\"",
+    "exit": 0
+  },
+  "55bf57ec0616b119": {},
+  "86f5fdd216017a51": {
+    "test": "PASS\nok  \tpricing\t0.002s",
+    "exit": 0
+  },
+  "57a257a1677ab46b": {
+    "test": "--- FAIL: TestSevenNightsGetTheDiscount (0.00s)\n    pricing_test.go:11: TotalCents(7, 10000) = 74500, want 67500\nFAIL\nexit status 1\nFAIL\tpricing\t0.002s",
+    "exit": 1
+  },
+  "576cf0c9f702ce2f": {
+    "test": "=== RUN   TestTotalCents\n=== RUN   TestTotalCents/one_night\n=== RUN   TestTotalCents/six_nights,_no_discount\n=== RUN   TestTotalCents/seven_nights,_10%_off\n=== RUN   TestTotalCents/free_stay_still_pays_cleaning\n--- PASS: TestTotalCents (0.00s)\n    --- PASS: TestTotalCents/one_night (0.00s)\n    --- PASS: TestTotalCents/six_nights,_no_discount (0.00s)\n    --- PASS: TestTotalCents/seven_nights,_10%_off (0.00s)\n    --- PASS: TestTotalCents/free_stay_still_pays_cleaning (0.00s)\n=== RUN   TestTotalCentsRejectsNoNights\n--- PASS: TestTotalCentsRejectsNoNights (0.00s)\nPASS\nok  \tpricing\t0.003s",
+    "exit": 0
+  },
+  "1b7a65714b534b12": {
+    "test": "PASS\ncoverage: 100.0% of statements\nok  \tpricing\t0.003s",
+    "exit": 0
+  },
+  "25ebe14af891d22d": {},
+  "3f3f1c9d9b5eca58": {
+    "test": "=== RUN   TestParseEntry\n=== RUN   TestParseEntry/an_error\n=== RUN   TestParseEntry/another_environment\n=== RUN   TestParseEntry/a_colon_in_the_message\n--- PASS: TestParseEntry (0.00s)\n    --- PASS: TestParseEntry/an_error (0.00s)\n    --- PASS: TestParseEntry/another_environment (0.00s)\n    --- PASS: TestParseEntry/a_colon_in_the_message (0.00s)\n=== RUN   TestParseEntryRejects\n--- PASS: TestParseEntryRejects (0.00s)\n=== RUN   TestLevelString\n--- PASS: TestLevelString (0.00s)\nPASS\nok  \tgithub.com/you/logstat/internal/logparse\t0.002s",
+    "exit": 0
+  },
+  "1f9de96dbe21d49f": {},
+  "392cbb8699edac58": {
+    "test": "ok  \tgithub.com/you/logstat\t0.003s\nok  \tgithub.com/you/logstat/internal/logparse\t0.003s",
+    "exit": 0
+  },
+  "de769bf2f1e79958": {
+    "output": "warning: line 18: no level in \"production.INF\"\nlaravel.log: 9 entries counted, 0 left out by the filter, 9 other lines, 1 broken\n\nDEBUG             0\nINFO              4\nNOTICE            1\nWARNING           1\nERROR             2\nCRITICAL          1\nALERT             0\nEMERGENCY         0",
+    "exit": 0
+  },
+  "eb90a502135bc273": {
+    "output": "warning: line 18: no level in \"production.INF\"\nlaravel.log: 2 entries counted, 7 left out by the filter, 9 other lines, 1 broken\n\nWARNING           0\nERROR             1\nCRITICAL          1\nALERT             0\nEMERGENCY         0",
+    "exit": 0
+  },
+  "3c1be6e4c412f60f": {
+    "output": "logstat: -min: unknown level \"LOUD\"",
+    "exit": 2
+  },
+  "31faf928c4a99ab1": {
+    "output": "flag provided but not defined: -level\nusage: logstat [-min LEVEL] [-since TIME] <path to laravel.log>\n  -min string\n    \tcount only entries at this level or above (default \"DEBUG\")\n  -since string\n    \tcount only entries at or after this time, like \"2026-11-30 12:00\"",
+    "exit": 2
+  },
+  "09d3d1afebbad4ae": {
+    "output": "logstat: open storage/logs/laravel.log: no such file or directory",
+    "exit": 1
+  },
+  "11f198db496ffa62": {
+    "lint": {
+      "vet": "",
+      "staticcheck": "main.go:10:2: ineffective assignment to field Counter.Confirmed (SA4005)"
+    },
+    "output": "confirmed: 0",
+    "exit": 0
+  },
+  "72e7137c20f593bb": {
+    "output": "confirmed: 3",
+    "exit": 0
+  },
+  "5b8c43b7646bd505": {
+    "output": "show an error page: reserving nyhavn: fully booked",
+    "exit": 0
+  },
+  "9603b25bf79fa458": {
+    "output": "offer the waiting list",
+    "exit": 0
+  },
+  "4bde9cfb5cf2672c": {
+    "compiler": "# hello\n./main.go:15:2: cannot assign to struct field bookings[1042].Nights in map"
+  },
+  "a9be31f91cb0f03c": {
+    "output": "{Astrid 4}",
+    "exit": 0
+  },
+  "d30ce9f3a0c0a8a1": {
+    "compiler": "# hello\n./main.go:18:19: cannot use SlackNotifier{…} (value of struct type SlackNotifier) as Notifier value in variable declaration: SlackNotifier does not implement Notifier (wrong type for method Notify)\n\t\thave Notify(string)\n\t\twant Notify(string) error"
+  },
+  "8d872738c70d9ecf": {
+    "output": "slack #ops: booking 1042 failed to sync",
+    "exit": 0
+  },
+  "b912ec1b16b5ed20": {
+    "test": "PASS\nok  \tnights\t0.002s",
+    "exit": 0
+  },
+  "a2632d50231905ee": {
+    "test": "--- FAIL: TestBetween (0.00s)\n    nights_test.go:16: Between(3, 7) = 5, want 4\n    nights_test.go:16: Between(1, 2) = 2, want 1\nFAIL\nexit status 1\nFAIL\tnights\t0.002s",
+    "exit": 1
   }
 }

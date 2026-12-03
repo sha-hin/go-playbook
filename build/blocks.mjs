@@ -22,9 +22,12 @@ export const goBlocks = lesson => codeBlocks(lesson).filter(b => langOf(b) === '
 
 // The file inside the module: the shown path without its note and without the module's folder,
 // e.g. "logstat/main.go (before)" → "main.go".
+// The last part of the module path: the folder and the binary's name (github.com/you/logstat → logstat).
+export const moduleBase = b => (b.module || 'hello').split('/').pop();
+
 export const filePathOf = b => {
   const p = (b.path || 'main.go').replace(/ \(.*\)$/, '').trim();
-  const dir = `${b.module || 'hello'}/`;
+  const dir = `${moduleBase(b)}/`;
   return p.startsWith(dir) ? p.slice(dir.length) : p;
 };
 

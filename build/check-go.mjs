@@ -34,7 +34,7 @@ import { connect } from 'node:net';
 import { tmpdir, homedir } from 'node:os';
 import { spawnSync, spawn, fork } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { goBlocks, blockKey, filePathOf, codeBlocks } from './blocks.mjs';
+import { goBlocks, blockKey, filePathOf, codeBlocks, moduleBase } from './blocks.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'content', 'generated', 'outputs.json');
@@ -89,12 +89,13 @@ for (const file of files) {
     const where = `${file}: ${b.path || 'main.go'}`;
     if (!ALL && previous[key]) { results[key] = previous[key]; reused++; continue; }
 
-    const name = b.module || 'hello';
+    const modulePath = b.module || 'hello';
+    const name = moduleBase(b);
     const dir = join(WORK, name);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     // go.mod exactly as `go mod init` writes it, then the required modules.
-    const init = go(['mod', 'init', name], dir);
+    const init = go(['mod', 'init', modulePath], dir);
     if (init.status !== 0) { failures.push(`${where}: go mod init failed:\n${init.stderr}`); continue; }
     const sources = { ...(b.files || {}), [filePathOf(b)]: b.code };
     for (const [p, src] of Object.entries(sources)) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), src.replace(/\n?$/, '\n')); }

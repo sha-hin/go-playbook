@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Build logstat v2: Go for PHP developers, week 2 day 6 | Go Playbook</title>
+<meta name="description" content="Build day: logstat v2 in Go, with -min and -since flags from the flag package, the parser in an internal package, counting that reads any io.Reader, wrapped errors, and table tests for both packages.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/13-logstat-v2/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Build logstat v2: Go for PHP developers, week 2 day 6 | Go Playbook">
+<meta property="og:description" content="Build day: logstat v2 in Go, with -min and -since flags from the flag package, the parser in an internal package, counting that reads any io.Reader, wrapped errors, and table tests for both packages.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/13-logstat-v2/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Build logstat v2: Go for PHP developers, week 2 day 6 | Go Playbook">
+<meta name="twitter:description" content="Build day: logstat v2 in Go, with -min and -since flags from the flag package, the parser in an internal package, counting that reads any io.Reader, wrapped errors, and table tests for both packages.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 2, Day 6: Build logstat v2","description":"Build day: logstat v2 in Go, with -min and -since flags from the flag package, the parser in an internal package, counting that reads any io.Reader, wrapped errors, and table tests for both packages.","url":"https://sha-hin.github.io/go-playbook/13-logstat-v2/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/13-logstat-v2/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["flag","packages","error wrapping","table tests","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 2, Day 6: Build logstat v2","item":"https://sha-hin.github.io/go-playbook/13-logstat-v2/"}]}]}</script>
+</head>
+<body data-page="13-logstat-v2" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 2 · Methods, interfaces, errors, tests › Day 6 · lesson 13 of 42 · 35 min reading + 2–3 h practice</p>
+<h1>Build logstat v2</h1>
+<p class="subtitle">Real flags with the flag package, errors with context, a parser in its own package, and tests for it.</p>
+<p class="tags"><span class="ptag">flag</span><span class="ptag">packages</span><span class="ptag">error wrapping</span><span class="ptag">table tests</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#task">The task</a></li><li><a href="#the-new-layout">The new layout</a></li><li><a href="#step-1-the-parser-package">Step 1: the parser package</a></li><li><a href="#step-2-test-the-parser">Step 2: test the parser</a></li><li><a href="#step-3-counting-that-reads-any-io-reader">Step 3: counting that reads any io.Reader</a></li><li><a href="#step-4-test-the-counting">Step 4: test the counting</a></li><li><a href="#step-5-flags">Step 5: flags</a></li><li><a href="#ship-it">Ship it</a></li><li><a href="#php">The same in a Laravel command</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>logstat v1 from <a href="../06-logstat-v1/">the build day</a> works, but it is one file, it has no options, and nothing tests it. Today it becomes a small tool you would publish: the parser in its own package, counting that can be tested without a file, two flags, and tests for all of it.</p><p>Nothing here is new except the <code>flag</code> package, explained where it appears. Everything else is this week: methods, <code>io.Writer</code>, wrapped errors, packages and table tests.</p></section>
+<section class="incident task" id="task" aria-label="The task">
+<p class="inc-head"><span class="inc-dot" aria-hidden="true"></span>#ops<span class="inc-when">Thursday 15:05</span></p>
+<p class="inc-msg"><span class="inc-who">Omar · backend</span>logstat saved me twice this week. Two asks: I only care about warnings and up, and I want “since the deploy at noon”, not the whole file.</p><p class="inc-msg"><span class="inc-who">Lena · team lead</span>If it is becoming a tool we rely on, it needs tests before anyone adds a third flag. Put it in the team’s GitHub.</p>
+</section>
+<section id="the-new-layout"><h2>The new layout</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">logstat/</span></div>
+<pre class="code"><code><span class="t">logstat/</span>
+<span class="c">├──</span> go.mod                       <span class="c">(module github.com/you/logstat)</span>
+<span class="c">├──</span> main.go                      <span class="c">(flags, exit codes)</span>
+<span class="c">├──</span> stats.go                     <span class="c">(counting and the report)</span>
+<span class="c">├──</span> stats_test.go
+<span class="c">└──</span> <span class="t">internal/</span>
+    <span class="c">└──</span> <span class="t">logparse/</span>
+        <span class="c">├──</span> logparse.go          <span class="c">(levels and entry lines)</span>
+        <span class="c">└──</span> logparse_test.go</code></pre>
+</div><p>Start a new module with its real path: <code>go mod init github.com/you/logstat</code> (<a href="../11-packages/">the packages lesson</a>), with your GitHub user in place of <code>you</code>. <code>main.go</code> keeps only what a command needs: reading flags and choosing exit codes. The work moves into <code>stats.go</code>, still in <code>package main</code>, and the log format into <code>internal/logparse</code>, where nothing outside logstat can depend on it.</p></div></div></section>
+<section id="step-1-the-parser-package"><h2>Step 1: the parser package</h2><div class="blocks"><div class="block"><p>This is v1’s <code>Level</code>, <code>isEntry</code> and <code>entryLevel</code>, moved and exported, with two changes. <code>Level</code> has a <code>String</code> method (<a href="../09-interfaces/">the interfaces lesson</a>), so the report prints names without a separate slice. <code>ParseEntry</code> returns an <code>Entry</code> with the time as well as the level, which the <code>-since</code> flag needs.</p><p><code>Levels</code> is a function, not an exported variable: an exported slice could be changed by any importer, for every other caller.</p><div class="codebox">
+<div class="filehead"><span class="path">logstat/internal/logparse/logparse.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="c">// Package logparse reads the entries of a Laravel log.</span>
+<span class="k">package</span> logparse
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+)
+
+<span class="c">// Level is the severity of an entry: the eight levels Laravel writes (they come from Monolog),</span>
+<span class="c">// in order of severity.</span>
+<span class="k">type</span> <span class="t">Level</span> <span class="k">int</span>
+
+<span class="c">// The levels, from the least to the most severe.</span>
+<span class="k">const</span> (
+	Debug <span class="t">Level</span> = <span class="k">iota</span>
+	Info
+	Notice
+	Warning
+	Error
+	Critical
+	Alert
+	Emergency
+)
+
+<span class="k">var</span> levelNames = []<span class="k">string</span>{<span class="s">&quot;DEBUG&quot;</span>, <span class="s">&quot;INFO&quot;</span>, <span class="s">&quot;NOTICE&quot;</span>, <span class="s">&quot;WARNING&quot;</span>, <span class="s">&quot;ERROR&quot;</span>, <span class="s">&quot;CRITICAL&quot;</span>, <span class="s">&quot;ALERT&quot;</span>, <span class="s">&quot;EMERGENCY&quot;</span>}
+
+<span class="k">func</span> (l <span class="t">Level</span>) <span class="f">String</span>() <span class="k">string</span> {
+	<span class="k">if</span> l &lt; <span class="n">0</span> || <span class="k">int</span>(l) &gt;= <span class="f">len</span>(levelNames) {
+		<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;Level(%d)&quot;</span>, <span class="k">int</span>(l))
+	}
+	<span class="k">return</span> levelNames[l]
+}
+
+<span class="c">// Levels returns every level, from Debug to Emergency. It returns a new slice each time, so a</span>
+<span class="c">// caller cannot change the list for everyone else.</span>
+<span class="k">func</span> <span class="f">Levels</span>() []<span class="t">Level</span> {
+	<span class="k">return</span> []<span class="t">Level</span>{Debug, Info, Notice, Warning, Error, Critical, Alert, Emergency}
+}
+
+<span class="c">// ParseLevel returns the level with the given name, as Laravel writes it: &quot;ERROR&quot;.</span>
+<span class="k">func</span> <span class="f">ParseLevel</span>(name <span class="k">string</span>) (Level, <span class="k">error</span>) {
+	<span class="k">for</span> i, known := <span class="k">range</span> levelNames {
+		<span class="k">if</span> name == known {
+			<span class="k">return</span> <span class="f">Level</span>(i), <span class="k">nil</span>
+		}
+	}
+	<span class="k">return</span> Debug, fmt.<span class="f">Errorf</span>(<span class="s">&quot;unknown level %q&quot;</span>, name)
+}
+
+<span class="c">// Entry is what logstat reads from the first line of a log entry.</span>
+<span class="k">type</span> <span class="t">Entry</span> <span class="k">struct</span> {
+	Time  <span class="k">string</span> <span class="c">// &quot;2026-11-30 09:41:03&quot;, as written in the log</span>
+	Level <span class="t">Level</span>
+}
+
+<span class="c">// IsEntry reports whether a line starts a log entry: &quot;[2026-11-30 09:41:03] ...&quot;. Lines of a stack</span>
+<span class="c">// trace, &quot;[stacktrace]&quot; and the closing &quot;}&quot; belong to the entry above them.</span>
+<span class="k">func</span> <span class="f">IsEntry</span>(line <span class="k">string</span>) <span class="k">bool</span> {
+	<span class="k">return</span> <span class="f">len</span>(line) &gt; <span class="n">22</span> &amp;&amp; line[<span class="n">0</span>] == <span class="s">'['</span> &amp;&amp; line[<span class="n">20</span>] == <span class="s">']'</span> &amp;&amp; line[<span class="n">21</span>] == <span class="s">' '</span>
+}
+
+<span class="c">// ParseEntry reads the time and the level of an entry line:</span>
+<span class="c">// &quot;[2026-11-30 09:41:03] production.ERROR: message&quot;.</span>
+<span class="k">func</span> <span class="f">ParseEntry</span>(line <span class="k">string</span>) (Entry, <span class="k">error</span>) {
+	<span class="k">if</span> !<span class="f">IsEntry</span>(line) {
+		<span class="k">return</span> <span class="t">Entry</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;not the start of an entry: %q&quot;</span>, line)
+	}
+	rest := line[<span class="n">22</span>:] <span class="c">// &quot;production.ERROR: message&quot;</span>
+	head, _, found := strings.<span class="f">Cut</span>(rest, <span class="s">&quot;: &quot;</span>)
+	<span class="k">if</span> !found {
+		<span class="k">return</span> <span class="t">Entry</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;no level in %q&quot;</span>, rest)
+	}
+	_, name, found := strings.<span class="f">Cut</span>(head, <span class="s">&quot;.&quot;</span>)
+	<span class="k">if</span> !found {
+		<span class="k">return</span> <span class="t">Entry</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;no environment before the level in %q&quot;</span>, head)
+	}
+	level, err := <span class="f">ParseLevel</span>(name)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Entry</span>{}, err
+	}
+	<span class="k">return</span> <span class="t">Entry</span>{Time: line[<span class="n">1</span>:<span class="n">20</span>], Level: level}, <span class="k">nil</span>
+}</code></pre>
+</div></div></div></section>
+<section id="step-2-test-the-parser"><h2>Step 2: test the parser</h2><div class="blocks"><div class="block"><p>Table tests (<a href="../12-tests/">the tests lesson</a>): lines that must parse, lines that must not, and the <code>String</code> method’s edge. <code>got != tt.want</code> compares two <code>Entry</code> structs field by field; Go can compare structs whose fields can all be compared.</p><p>The rejected lines are the ones logstat met in real logs: the cut-off entry, a level Laravel would never write, a missing environment, stack-trace lines and an empty line. Each was a bug in someone’s first version.</p><div class="codebox">
+<div class="filehead"><span class="path">logstat/internal/logparse/logparse_test.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> logparse
+
+<span class="k">import</span> <span class="s">&quot;testing&quot;</span>
+
+<span class="k">func</span> <span class="f">TestParseEntry</span>(t *testing.T) {
+	tests := []<span class="k">struct</span> {
+		name <span class="k">string</span>
+		line <span class="k">string</span>
+		want <span class="t">Entry</span>
+	}{
+		{
+			name: <span class="s">&quot;an error&quot;</span>,
+			line: <span class="s">&quot;[2026-11-30 09:41:03] production.ERROR: Deadlock found&quot;</span>,
+			want: <span class="t">Entry</span>{Time: <span class="s">&quot;2026-11-30 09:41:03&quot;</span>, Level: Error},
+		},
+		{
+			name: <span class="s">&quot;another environment&quot;</span>,
+			line: <span class="s">&quot;[2026-11-30 12:00:00] local.EMERGENCY: Disk full&quot;</span>,
+			want: <span class="t">Entry</span>{Time: <span class="s">&quot;2026-11-30 12:00:00&quot;</span>, Level: Emergency},
+		},
+		{
+			name: <span class="s">&quot;a colon in the message&quot;</span>,
+			line: <span class="s">&quot;[2026-11-30 09:41:03] production.ERROR: SQLSTATE[40001]: Serialization failure&quot;</span>,
+			want: <span class="t">Entry</span>{Time: <span class="s">&quot;2026-11-30 09:41:03&quot;</span>, Level: Error},
+		},
+	}
+
+	<span class="k">for</span> _, tt := <span class="k">range</span> tests {
+		t.<span class="f">Run</span>(tt.name, <span class="k">func</span>(t *testing.T) {
+			got, err := <span class="f">ParseEntry</span>(tt.line)
+			<span class="k">if</span> err != <span class="k">nil</span> {
+				t.<span class="f">Fatalf</span>(<span class="s">&quot;ParseEntry(%q) returned an error: %v&quot;</span>, tt.line, err)
+			}
+			<span class="k">if</span> got != tt.want {
+				t.<span class="f">Errorf</span>(<span class="s">&quot;ParseEntry(%q) = %+v, want %+v&quot;</span>, tt.line, got, tt.want)
+			}
+		})
+	}
+}
+
+<span class="k">func</span> <span class="f">TestParseEntryRejects</span>(t *testing.T) {
+	lines := []<span class="k">string</span>{
+		<span class="s">&quot;[2026-11-30 12:00:07] production.INF&quot;</span>,
+		<span class="s">&quot;[2026-11-30 12:00:07] production.LOUD: a custom level&quot;</span>,
+		<span class="s">&quot;[2026-11-30 12:00:07] ERROR: no environment&quot;</span>,
+		<span class="s">&quot;[stacktrace]&quot;</span>,
+		<span class="s">&quot;#0 /var/www/app/Actions/ConfirmBooking.php(41): transaction()&quot;</span>,
+		<span class="s">&quot;&quot;</span>,
+	}
+	<span class="k">for</span> _, line := <span class="k">range</span> lines {
+		<span class="k">if</span> _, err := <span class="f">ParseEntry</span>(line); err == <span class="k">nil</span> {
+			t.<span class="f">Errorf</span>(<span class="s">&quot;ParseEntry(%q) returned no error&quot;</span>, line)
+		}
+	}
+}
+
+<span class="k">func</span> <span class="f">TestLevelString</span>(t *testing.T) {
+	<span class="k">if</span> got := Critical.<span class="f">String</span>(); got != <span class="s">&quot;CRITICAL&quot;</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;Critical.String() = %q, want %q&quot;</span>, got, <span class="s">&quot;CRITICAL&quot;</span>)
+	}
+	<span class="k">if</span> got := <span class="f">Level</span>(<span class="n">42</span>).<span class="f">String</span>(); got != <span class="s">&quot;Level(42)&quot;</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;Level(42).String() = %q, want %q&quot;</span>, got, <span class="s">&quot;Level(42)&quot;</span>)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go test ./internal/logparse -v</span><pre><code><span class="t">=== RUN   TestParseEntry</span>
+<span class="t">=== RUN   TestParseEntry/an_error</span>
+<span class="t">=== RUN   TestParseEntry/another_environment</span>
+<span class="t">=== RUN   TestParseEntry/a_colon_in_the_message</span>
+<span class="g">--- PASS: TestParseEntry (0.00s)</span>
+<span class="g">    --- PASS: TestParseEntry/an_error (0.00s)</span>
+<span class="g">    --- PASS: TestParseEntry/another_environment (0.00s)</span>
+<span class="g">    --- PASS: TestParseEntry/a_colon_in_the_message (0.00s)</span>
+<span class="t">=== RUN   TestParseEntryRejects</span>
+<span class="g">--- PASS: TestParseEntryRejects (0.00s)</span>
+<span class="t">=== RUN   TestLevelString</span>
+<span class="g">--- PASS: TestLevelString (0.00s)</span>
+<span class="g">PASS</span>
+<span class="g">ok  	github.com/you/logstat/internal/logparse	0.002s</span></code></pre></div></div></div></section>
+<section id="step-3-counting-that-reads-any-io-reader"><h2>Step 3: counting that reads any io.Reader</h2><div class="blocks"><div class="block"><p>v1 counted inside <code>run</code>, straight from the file. Now <code>count</code> takes an <code>io.Reader</code>, the reading twin of <code>io.Writer</code>: anything with a <code>Read</code> method, which an <code>*os.File</code> has and so does <code>strings.NewReader(&quot;…&quot;)</code>. Warnings go to an <code>io.Writer</code>. So the counting can be tested with a string and a <code>strings.Builder</code>, no file and no terminal.</p><p>The filter is a struct, so a third option later is a new field, not a new parameter on every function. <code>stats</code> and <code>filter</code> are lowercase: they belong to this command and nothing imports <code>package main</code>.</p><p><code>fmt.Fprintf(w, …)</code> is split over two lines inside its parentheses; <code>gofmt</code> keeps the second line indented. Errors coming up from the scanner are wrapped with <code>%w</code> (<a href="../10-error-wrapping/">the error-wrapping lesson</a>), where v1 used <code>%v</code>.</p><div class="codebox">
+<div class="filehead"><span class="path">logstat/stats.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;bufio&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;io&quot;</span>
+
+	<span class="s">&quot;github.com/you/logstat/internal/logparse&quot;</span>
+)
+
+<span class="c">// maxLineBytes is the longest line logstat accepts. Laravel writes a whole entry's context on its</span>
+<span class="c">// first line, and a job that logs an API response can make that line very long.</span>
+<span class="k">const</span> maxLineBytes = <span class="n">16</span> * <span class="n">1024</span> * <span class="n">1024</span>
+
+<span class="c">// filter decides which entries are counted.</span>
+<span class="k">type</span> filter <span class="k">struct</span> {
+	minLevel logparse.Level
+	since    <span class="k">string</span> <span class="c">// &quot;&quot; counts every entry; otherwise the start of a time: &quot;2026-11-30 12:00&quot;</span>
+}
+
+<span class="c">// stats is what one pass over a log found.</span>
+<span class="k">type</span> stats <span class="k">struct</span> {
+	counts     <span class="k">map</span>[logparse.Level]<span class="k">int</span>
+	entries    <span class="k">int</span> <span class="c">// entries counted</span>
+	skipped    <span class="k">int</span> <span class="c">// entries the filter left out</span>
+	otherLines <span class="k">int</span> <span class="c">// stack traces and other lines that belong to an entry</span>
+	broken     <span class="k">int</span> <span class="c">// lines that start like an entry but cannot be read</span>
+}
+
+<span class="c">// count reads a log and counts its entries. A broken entry is reported on warnings, with its line</span>
+<span class="c">// number, and counted; it does not stop the count.</span>
+<span class="k">func</span> <span class="f">count</span>(log io.Reader, f filter, warnings io.Writer) (stats, <span class="k">error</span>) {
+	s := stats{counts: <span class="k">map</span>[logparse.Level]<span class="k">int</span>{}}
+	lineNumber := <span class="n">0</span>
+
+	scanner := bufio.<span class="f">NewScanner</span>(log)
+	scanner.<span class="f">Buffer</span>(<span class="f">make</span>([]<span class="k">byte</span>, <span class="n">0</span>, <span class="n">64</span>*<span class="n">1024</span>), maxLineBytes)
+	<span class="k">for</span> scanner.<span class="f">Scan</span>() {
+		lineNumber++
+		line := scanner.<span class="f">Text</span>()
+		<span class="k">if</span> !logparse.<span class="f">IsEntry</span>(line) {
+			s.otherLines++
+			<span class="k">continue</span>
+		}
+		entry, err := logparse.<span class="f">ParseEntry</span>(line)
+		<span class="k">if</span> err != <span class="k">nil</span> {
+			<span class="k">if</span> _, err := fmt.<span class="f">Fprintf</span>(warnings, <span class="s">&quot;warning: line %d: %v\n&quot;</span>, lineNumber, err); err != <span class="k">nil</span> {
+				<span class="k">return</span> s, fmt.<span class="f">Errorf</span>(<span class="s">&quot;writing a warning: %w&quot;</span>, err)
+			}
+			s.broken++
+			<span class="k">continue</span>
+		}
+		<span class="c">// Times in this format sort as text: &quot;2026-11-30 11:59:59&quot; &lt; &quot;2026-11-30 12:00&quot;.</span>
+		<span class="k">if</span> entry.Level &lt; f.minLevel || entry.Time &lt; f.since {
+			s.skipped++
+			<span class="k">continue</span>
+		}
+		s.counts[entry.Level]++
+		s.entries++
+	}
+	<span class="k">if</span> err := scanner.<span class="f">Err</span>(); err != <span class="k">nil</span> {
+		<span class="k">return</span> s, fmt.<span class="f">Errorf</span>(<span class="s">&quot;after line %d: %w&quot;</span>, lineNumber, err)
+	}
+	<span class="k">return</span> s, <span class="k">nil</span>
+}
+
+<span class="c">// writeReport writes the stats as a table, one row per level from the filter's minimum up.</span>
+<span class="k">func</span> <span class="f">writeReport</span>(w io.Writer, path <span class="k">string</span>, f filter, s stats) <span class="k">error</span> {
+	_, err := fmt.<span class="f">Fprintf</span>(w, <span class="s">&quot;%s: %d entries counted, %d left out by the filter, %d other lines, %d broken\n\n&quot;</span>,
+		path, s.entries, s.skipped, s.otherLines, s.broken)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> err
+	}
+	<span class="k">for</span> _, level := <span class="k">range</span> logparse.<span class="f">Levels</span>() {
+		<span class="k">if</span> level &lt; f.minLevel {
+			<span class="k">continue</span>
+		}
+		<span class="k">if</span> _, err := fmt.<span class="f">Fprintf</span>(w, <span class="s">&quot;%-10v %8d\n&quot;</span>, level, s.counts[level]); err != <span class="k">nil</span> {
+			<span class="k">return</span> err
+		}
+	}
+	<span class="k">return</span> <span class="k">nil</span>
+}</code></pre>
+</div></div></div></section>
+<section id="step-4-test-the-counting"><h2>Step 4: test the counting</h2><div class="blocks"><div class="block"><p>The sample is a string built from lines joined with <code>+</code>, so each line of the log is one line of code. <code>TestCount</code> checks the numbers and the exact warning text; <code>TestCountFilters</code> checks each filter against the same sample.</p><p>These tests are in <code>package main</code>, next to <code>stats.go</code>, and use its unexported names. <code>go test ./...</code> runs both packages.</p><div class="codebox">
+<div class="filehead"><span class="path">logstat/stats_test.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;strings&quot;</span>
+	<span class="s">&quot;testing&quot;</span>
+
+	<span class="s">&quot;github.com/you/logstat/internal/logparse&quot;</span>
+)
+
+<span class="c">// sample is a small log: three entries, three lines of a stack trace, and one cut-off entry.</span>
+<span class="k">const</span> sample = <span class="s">&quot;[2026-11-30 08:00:01] production.INFO: Scheduled command started\n&quot;</span> +
+	<span class="s">&quot;[2026-11-30 09:41:03] production.ERROR: Deadlock found {\&quot;exception\&quot;:\&quot;[object] ...\n&quot;</span> +
+	<span class="s">&quot;[stacktrace]\n&quot;</span> +
+	<span class="s">&quot;#0 /var/www/app/Actions/ConfirmBooking.php(41): transaction()\n&quot;</span> +
+	<span class="s">&quot;\&quot;}\n&quot;</span> +
+	<span class="s">&quot;[2026-11-30 12:00:00] production.CRITICAL: Queue worker stopped\n&quot;</span> +
+	<span class="s">&quot;[2026-11-30 12:00:07] production.INF\n&quot;</span>
+
+<span class="k">func</span> <span class="f">TestCount</span>(t *testing.T) {
+	<span class="k">var</span> warnings strings.Builder
+	got, err := <span class="f">count</span>(strings.<span class="f">NewReader</span>(sample), filter{}, &amp;warnings)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		t.<span class="f">Fatalf</span>(<span class="s">&quot;count returned an error: %v&quot;</span>, err)
+	}
+
+	<span class="k">if</span> got.entries != <span class="n">3</span> || got.otherLines != <span class="n">3</span> || got.broken != <span class="n">1</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;count = %d entries, %d other lines, %d broken; want 3, 3, 1&quot;</span>, got.entries, got.otherLines, got.broken)
+	}
+	<span class="k">if</span> got.counts[logparse.Error] != <span class="n">1</span> || got.counts[logparse.Critical] != <span class="n">1</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;counts = %v, want one ERROR and one CRITICAL&quot;</span>, got.counts)
+	}
+	want := <span class="s">&quot;warning: line 7: no level in \&quot;production.INF\&quot;\n&quot;</span>
+	<span class="k">if</span> warnings.<span class="f">String</span>() != want {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;warnings = %q, want %q&quot;</span>, warnings.<span class="f">String</span>(), want)
+	}
+}
+
+<span class="k">func</span> <span class="f">TestCountFilters</span>(t *testing.T) {
+	tests := []<span class="k">struct</span> {
+		name        <span class="k">string</span>
+		f           filter
+		wantEntries <span class="k">int</span>
+		wantSkipped <span class="k">int</span>
+	}{
+		{name: <span class="s">&quot;no filter&quot;</span>, f: filter{}, wantEntries: <span class="n">3</span>, wantSkipped: <span class="n">0</span>},
+		{name: <span class="s">&quot;warnings and above&quot;</span>, f: filter{minLevel: logparse.Warning}, wantEntries: <span class="n">2</span>, wantSkipped: <span class="n">1</span>},
+		{name: <span class="s">&quot;since noon&quot;</span>, f: filter{since: <span class="s">&quot;2026-11-30 12:00&quot;</span>}, wantEntries: <span class="n">1</span>, wantSkipped: <span class="n">2</span>},
+	}
+
+	<span class="k">for</span> _, tt := <span class="k">range</span> tests {
+		t.<span class="f">Run</span>(tt.name, <span class="k">func</span>(t *testing.T) {
+			<span class="k">var</span> warnings strings.Builder
+			got, err := <span class="f">count</span>(strings.<span class="f">NewReader</span>(sample), tt.f, &amp;warnings)
+			<span class="k">if</span> err != <span class="k">nil</span> {
+				t.<span class="f">Fatalf</span>(<span class="s">&quot;count returned an error: %v&quot;</span>, err)
+			}
+			<span class="k">if</span> got.entries != tt.wantEntries || got.skipped != tt.wantSkipped {
+				t.<span class="f">Errorf</span>(<span class="s">&quot;count = %d counted, %d skipped; want %d, %d&quot;</span>, got.entries, got.skipped, tt.wantEntries, tt.wantSkipped)
+			}
+		})
+	}
+}</code></pre>
+</div><div class="output"><span>$ go test ./...</span><pre><code><span class="g">ok  	github.com/you/logstat	0.003s</span>
+<span class="g">ok  	github.com/you/logstat/internal/logparse	0.003s</span></code></pre></div><p>One <code>ok</code> line per package with tests. If a test fails, the line says <code>FAIL</code> and the failures are printed above it, as in <a href="../12-tests/">the tests lesson</a>.</p></div></div></section>
+<section id="step-5-flags"><h2>Step 5: flags</h2><div class="blocks"><div class="block"><h3>The flag package</h3><p><code>flag.String(name, default, help)</code> declares a flag and returns a <code>*string</code> (<a href="../08-pointers-methods/">the pointers lesson</a>). It has to be a pointer: the value is filled in later, by <code>flag.Parse()</code>, which reads <code>os.Args</code>. After it, <code>*minName</code> is the value, and <code>flag.Arg(0)</code> and <code>flag.NArg()</code> are the arguments left after the flags.</p><p><code>flag.Usage</code> is the function the package calls to print help; replacing it adds the usage line above the generated list of flags. <code>flag.CommandLine.Output()</code> is stderr. On an unknown flag, <code>flag.Parse</code> prints the problem and the usage, and exits with code 2 by itself. On <code>-h</code> it prints the usage and exits with 0.</p><p><code>main</code> now only validates and maps to exit codes: 2 for every way of using the tool wrongly, 1 when the work itself failed.</p><div class="codebox">
+<div class="filehead"><span class="path">logstat/main.go</span><span class="badge new">rewritten</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;flag&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+
+	<span class="s">&quot;github.com/you/logstat/internal/logparse&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	minName := flag.<span class="f">String</span>(<span class="s">&quot;min&quot;</span>, <span class="s">&quot;DEBUG&quot;</span>, <span class="s">&quot;count only entries at this level or above&quot;</span>)
+	since := flag.<span class="f">String</span>(<span class="s">&quot;since&quot;</span>, <span class="s">&quot;&quot;</span>, <span class="s">&quot;count only entries at or after this time, like \&quot;2026-11-30 12:00\&quot;&quot;</span>)
+	flag.Usage = <span class="k">func</span>() {
+		fmt.<span class="f">Fprintln</span>(flag.CommandLine.<span class="f">Output</span>(), <span class="s">&quot;usage: logstat [-min LEVEL] [-since TIME] &lt;path to laravel.log&gt;&quot;</span>)
+		flag.<span class="f">PrintDefaults</span>()
+	}
+	flag.<span class="f">Parse</span>()
+
+	<span class="k">if</span> flag.<span class="f">NArg</span>() != <span class="n">1</span> {
+		flag.<span class="f">Usage</span>()
+		os.<span class="f">Exit</span>(<span class="n">2</span>)
+	}
+	minLevel, err := logparse.<span class="f">ParseLevel</span>(*minName)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;logstat: -min:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">2</span>)
+	}
+	<span class="k">if</span> *since != <span class="s">&quot;&quot;</span> &amp;&amp; <span class="f">len</span>(*since) &lt; <span class="f">len</span>(<span class="s">&quot;2026-11-30&quot;</span>) {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;logstat: -since: want a date like 2026-11-30, or a date and time like \&quot;2026-11-30 12:00\&quot;&quot;</span>)
+		os.<span class="f">Exit</span>(<span class="n">2</span>)
+	}
+
+	<span class="k">if</span> err := <span class="f">run</span>(flag.<span class="f">Arg</span>(<span class="n">0</span>), filter{minLevel: minLevel, since: *since}); err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;logstat:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}
+
+<span class="k">func</span> <span class="f">run</span>(path <span class="k">string</span>, f filter) <span class="k">error</span> {
+	file, err := os.<span class="f">Open</span>(path)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> err
+	}
+	<span class="k">defer</span> file.<span class="f">Close</span>()
+
+	s, err := <span class="f">count</span>(file, f, os.Stderr)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reading %s: %w&quot;</span>, path, err)
+	}
+	<span class="k">return</span> <span class="f">writeReport</span>(os.Stdout, path, f, s)
+}</code></pre>
+</div><div class="output"><span>$ ./logstat laravel.log</span><pre><code>warning: line 18: no level in &quot;production.INF&quot;
+laravel.log: 9 entries counted, 0 left out by the filter, 9 other lines, 1 broken
+
+DEBUG             0
+INFO              4
+NOTICE            1
+WARNING           1
+ERROR             2
+CRITICAL          1
+ALERT             0
+EMERGENCY         0</code></pre></div><p>The same numbers as v1 on the same sample, and the warning, which now comes from <code>count</code>, on stderr.</p></div><div class="block"><h3>Warnings and above, since noon</h3><div class="output"><span>$ ./logstat -min WARNING -since &quot;2026-11-30 11:00&quot; laravel.log</span><pre><code>warning: line 18: no level in &quot;production.INF&quot;
+laravel.log: 2 entries counted, 7 left out by the filter, 9 other lines, 1 broken
+
+WARNING           0
+ERROR             1
+CRITICAL          1
+ALERT             0
+EMERGENCY         0</code></pre></div><p>Two entries are counted: the ERROR at 11:30 and the CRITICAL at 12:00. The other seven are below WARNING, before 11:00, or both. Flags come before the path: the <code>flag</code> package stops reading flags at the first argument that is not one.</p></div><div class="block"><h3>Wrong uses</h3><div class="output failed"><span>$ ./logstat -min LOUD laravel.log</span><pre><code>logstat: -min: unknown level &quot;LOUD&quot;
+<span class="exit">exit code 2</span></code></pre></div></div><div class="block"><div class="output failed"><span>$ ./logstat -level ERROR laravel.log</span><pre><code>flag provided but not defined: -level
+usage: logstat [-min LEVEL] [-since TIME] &lt;path to laravel.log&gt;
+  -min string
+    	count only entries at this level or above (default &quot;DEBUG&quot;)
+  -since string
+    	count only entries at or after this time, like &quot;2026-11-30 12:00&quot;
+<span class="exit">exit code 2</span></code></pre></div><p>An unknown flag: the <code>flag</code> package’s own message, the usage, and exit code 2, without a line of our code.</p></div><div class="block"><div class="output failed"><span>$ ./logstat storage/logs/laravel.log</span><pre><code>logstat: open storage/logs/laravel.log: no such file or directory
+<span class="exit">exit code 1</span></code></pre></div><p>A missing file is still a failure of the work, exit code 1, with the operating system’s reason.</p></div></div></section>
+<section id="ship-it"><h2>Ship it</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">terminal</span></div>
+<pre class="code"><code><span class="f">gofmt</span> <span class="v">-l</span> .
+<span class="f">go</span> vet ./...
+<span class="f">staticcheck</span> ./...
+<span class="f">go</span> test ./...
+<span class="f">go</span> install</code></pre>
+</div><p>The first three must print nothing, the tests must pass. <code>go install</code> builds <code>logstat</code> and puts it in <code>~/go/bin</code>, so it runs from any folder. Once the repository is on GitHub, anyone with Go can install it with <code>go install github.com/you/logstat@latest</code>, the same way you installed staticcheck.</p></div></div></section>
+<section id="php" class="laravel"><h2>The same in a Laravel command</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">app/Console/Commands/LogStat.php</span></div>
+<pre class="code"><code>&lt;?php
+<span class="k">final</span> <span class="k">class</span> <span class="t">LogStat</span> <span class="k">extends</span> <span class="t">Command</span>
+{
+    <span class="k">protected</span> <span class="v">$signature</span> = <span class="s">'log:stat {path} {--min=DEBUG} {--since=}'</span>;
+
+    <span class="k">public</span> <span class="k">function</span> <span class="f">handle</span>(<span class="t">LogParser</span> <span class="v">$parser</span>): <span class="k">int</span>
+    {
+        <span class="v">$min</span> = <span class="t">Level</span>::<span class="f">tryFrom</span>(<span class="k">$this</span>-&gt;<span class="f">option</span>(<span class="s">'min'</span>));
+        <span class="k">if</span> (<span class="v">$min</span> === <span class="k">null</span>) {
+            <span class="k">$this</span>-&gt;<span class="f">error</span>(<span class="s">'unknown level'</span>);
+            <span class="k">return</span> <span class="k">self</span>::<span class="t">INVALID</span>;                <span class="c">// exit code 2</span>
+        }
+        <span class="c">// ...</span>
+        <span class="k">return</span> <span class="k">self</span>::<span class="t">SUCCESS</span>;
+    }
+}</code></pre>
+</div><p>An artisan command gives you flags, help and exit codes for free, and it is the right tool inside a Laravel app. The Go version runs where there is no app: on a log server, in a cron job of another team, on a machine with no PHP.</p><p>The test story is the same as in Laravel: keep the parsing in a class (a package) that knows nothing about the console, and test it directly. What Go adds is <code>io.Reader</code> and <code>io.Writer</code> everywhere, so even the counting and the report need no fake filesystem.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>Learn Go with Tests: Structs, methods &amp; interfaces; one more flag</small></summary>
+<div class="testbody"><p>Do <a href="https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/structs-methods-and-interfaces">Structs, methods &amp; interfaces</a> in Learn Go with Tests. It builds table tests around an interface, the same shape as today.</p><div class="blocks"><div class="block"><h3>Exercise: -env</h3><p>Add a <code>-env</code> flag: when it is set, count only entries of that environment (<code>production</code>, <code>staging</code>). It needs <code>Entry</code> to carry the environment, a field on <code>filter</code>, a test case in each test file, and nothing in <code>main.go</code> but the flag. Write the test cases first and watch them fail.</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li><code>main</code> reads flags and picks exit codes (2 for wrong use, 1 for failed work); everything else lives in functions that take an <code>io.Reader</code> and an <code>io.Writer</code>.</li><li>Every line a real log broke your parser with becomes a test case.</li></ul>
+<button type="button" class="donebtn" data-scene="13" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow is the checkpoint: five broken programs from this week, and logstat v2’s exit check.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../12-tests/"><small>← Week 2 · Day 5</small>Tests with go test</a>
+<a rel="next" href="../14-checkpoint-2/"><small>Week 2 · Day 7 →</small>Week 2 checkpoint</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":false,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":false,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":false,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":false,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":false,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":false,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":false,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":false,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":false,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":false,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":false,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":false,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":false,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":false,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

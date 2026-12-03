@@ -2,7 +2,7 @@
 
 // A real-shaped Laravel log: entries, multi-line stack traces, a "[stacktrace]" line that starts with
 // "[" but is not an entry, and one entry cut off half-way (the disk filled up while it was written).
-const LOG = String.raw`[2026-11-30 08:00:01] production.INFO: Scheduled command started {"command":"bookings:expire-holds"}
+export const LOG = String.raw`[2026-11-30 08:00:01] production.INFO: Scheduled command started {"command":"bookings:expire-holds"}
 [2026-11-30 08:00:02] production.INFO: Scheduled command finished {"command":"bookings:expire-holds","expired":3}
 [2026-11-30 09:14:27] production.WARNING: Stripe webhook retried {"event":"evt_1QX2","attempt":2}
 [2026-11-30 09:41:03] production.ERROR: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock {"exception":"[object] (Illuminate\\Database\\QueryException(code: 40001): SQLSTATE[40001]: Serialization failure at /var/www/vendor/laravel/framework/src/Illuminate/Database/Connection.php:825)

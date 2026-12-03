@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Interfaces: Go for PHP developers, week 2 day 2 | Go Playbook</title>
+<meta name="description" content="Week 2, Day 2 of Go for PHP developers: interfaces that types satisfy without implements, the pointer-receiver trap, fmt.Stringer, io.Writer, and any with a type switch.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/09-interfaces/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Interfaces: Go for PHP developers, week 2 day 2 | Go Playbook">
+<meta property="og:description" content="Week 2, Day 2 of Go for PHP developers: interfaces that types satisfy without implements, the pointer-receiver trap, fmt.Stringer, io.Writer, and any with a type switch.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/09-interfaces/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Interfaces: Go for PHP developers, week 2 day 2 | Go Playbook">
+<meta name="twitter:description" content="Week 2, Day 2 of Go for PHP developers: interfaces that types satisfy without implements, the pointer-receiver trap, fmt.Stringer, io.Writer, and any with a type switch.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 2, Day 2: Interfaces","description":"Week 2, Day 2 of Go for PHP developers: interfaces that types satisfy without implements, the pointer-receiver trap, fmt.Stringer, io.Writer, and any with a type switch.","url":"https://sha-hin.github.io/go-playbook/09-interfaces/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/09-interfaces/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["interface","implicit implementation","fmt.Stringer","type switch","any","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 2, Day 2: Interfaces","item":"https://sha-hin.github.io/go-playbook/09-interfaces/"}]}]}</script>
+</head>
+<body data-page="09-interfaces" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 2 · Methods, interfaces, errors, tests › Day 2 · lesson 9 of 42 · 20 min reading + 60–75 min practice</p>
+<h1>Interfaces</h1>
+<p class="subtitle">An interface lists methods, and any type that has them satisfies it, without saying so.</p>
+<p class="tags"><span class="ptag">interface</span><span class="ptag">implicit implementation</span><span class="ptag">fmt.Stringer</span><span class="ptag">type switch</span><span class="ptag">any</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#interfaces">Interfaces</a></li><li><a href="#two-interfaces-you-will-use-every-day">Two interfaces you will use every day</a></li><li><a href="#any-and-type-switches">any and type switches</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>A Go interface is a list of methods. Any type that has those methods satisfies the interface, automatically. There is no <code>implements</code> keyword: the type does not even need to know the interface exists.</p><p>Today: declaring and using an interface, what the compiler says when a type does not fit, the two interfaces of the standard library you will use most, and <code>any</code> with a type switch.</p></section>
+<section id="interfaces"><h2>Interfaces</h2><div class="blocks"><div class="block"><h3>1. A type with the right methods fits</h3><p><code>Notifier</code> is any type with a <code>Notify(message string) error</code> method. <code>EmailNotifier</code> and <code>SlackNotifier</code> both have one, so both are <code>Notifier</code>s.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Notifier</span> <span class="k">interface</span> {
+	<span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span>
+}
+
+<span class="k">type</span> <span class="t">EmailNotifier</span> <span class="k">struct</span> {
+	Address <span class="k">string</span>
+}
+
+<span class="k">func</span> (e <span class="t">EmailNotifier</span>) <span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span> {
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;email to %s: %s\n&quot;</span>, e.Address, message)
+	<span class="k">return</span> <span class="k">nil</span>
+}
+
+<span class="k">type</span> <span class="t">SlackNotifier</span> <span class="k">struct</span> {
+	Channel <span class="k">string</span>
+}
+
+<span class="k">func</span> (s <span class="t">SlackNotifier</span>) <span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span> {
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;slack %s: %s\n&quot;</span>, s.Channel, message)
+	<span class="k">return</span> <span class="k">nil</span>
+}
+
+<span class="k">func</span> <span class="f">notifyAll</span>(notifiers []<span class="t">Notifier</span>, message <span class="k">string</span>) {
+	<span class="k">for</span> _, n := <span class="k">range</span> notifiers {
+		<span class="k">if</span> err := n.<span class="f">Notify</span>(message); err != <span class="k">nil</span> {
+			fmt.<span class="f">Println</span>(<span class="s">&quot;notify failed:&quot;</span>, err)
+		}
+	}
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	notifiers := []<span class="t">Notifier</span>{
+		<span class="t">EmailNotifier</span>{Address: <span class="s">&quot;ops@example.com&quot;</span>},
+		<span class="t">SlackNotifier</span>{Channel: <span class="s">&quot;#ops&quot;</span>},
+	}
+
+	<span class="f">notifyAll</span>(notifiers, <span class="s">&quot;booking 1042 failed to sync&quot;</span>)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>email to ops@example.com: booking 1042 failed to sync
+slack #ops: booking 1042 failed to sync</code></pre></div><p><code>notifyAll</code> only knows the interface. It can be given any notifier, including types written years later in another package, without changing a line.</p><p>A variable of an interface type holds two things: the concrete value (here an <code>EmailNotifier</code>) and its type. Calling <code>n.Notify</code> runs the method of whatever is inside.</p></div><div class="block"><h3>2. A missing method is a compile error</h3><p>The check is still strict. It just happens where the value is used as the interface, not where the type is declared:</p><div class="codebox broken">
+<div class="filehead"><span class="path">main.go</span><span class="badge">does not compile</span></div>
+<pre class="code rejected"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Notifier</span> <span class="k">interface</span> {
+	<span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span>
+}
+
+<span class="k">type</span> <span class="t">SMSNotifier</span> <span class="k">struct</span> {
+	Number <span class="k">string</span>
+}
+
+<span class="k">func</span> (s <span class="t">SMSNotifier</span>) <span class="f">Send</span>(message <span class="k">string</span>) <span class="k">error</span> {
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;sms to %s: %s\n&quot;</span>, s.Number, message)
+	<span class="k">return</span> <span class="k">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> n <span class="t">Notifier</span> = <span class="t">SMSNotifier</span>{Number: <span class="s">&quot;+45 1234 5678&quot;</span>}
+
+	<span class="k">if</span> err := n.<span class="f">Notify</span>(<span class="s">&quot;hello&quot;</span>); err != <span class="k">nil</span> {
+		fmt.<span class="f">Println</span>(err)
+	}
+}</code></pre>
+</div><div class="output compiler"><span>go build</span><pre><code><span class="c"># hello</span>
+<span class="c">./main.go:19:19:</span> cannot use SMSNotifier{…} (value of struct type SMSNotifier) as Notifier value in variable declaration: SMSNotifier does not implement Notifier (missing method Notify)</code></pre></div><p>The compiler names the interface, the type and the missing method. A method with the right name but a different signature, say <code>Notify(message string)</code> with no <code>error</code>, gives a similar error, <code>wrong type for method Notify</code>, with the two signatures side by side.</p></div><div class="block"><h3>3. The pointer receiver trap</h3><p>If the method has a pointer receiver, only the pointer has the method. A plain value does not satisfy the interface:</p><div class="codebox broken">
+<div class="filehead"><span class="path">main.go</span><span class="badge">does not compile</span></div>
+<pre class="code rejected"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Notifier</span> <span class="k">interface</span> {
+	<span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span>
+}
+
+<span class="k">type</span> <span class="t">CountingNotifier</span> <span class="k">struct</span> {
+	Sent <span class="k">int</span>
+}
+
+<span class="k">func</span> (c *<span class="t">CountingNotifier</span>) <span class="f">Notify</span>(message <span class="k">string</span>) <span class="k">error</span> {
+	c.Sent++
+	fmt.<span class="f">Println</span>(<span class="s">&quot;sent:&quot;</span>, message)
+	<span class="k">return</span> <span class="k">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	counter := <span class="t">CountingNotifier</span>{}
+	<span class="k">var</span> n <span class="t">Notifier</span> = counter
+
+	<span class="k">if</span> err := n.<span class="f">Notify</span>(<span class="s">&quot;hello&quot;</span>); err != <span class="k">nil</span> {
+		fmt.<span class="f">Println</span>(err)
+	}
+}</code></pre>
+</div><div class="output compiler"><span>go build</span><pre><code><span class="c"># hello</span>
+<span class="c">./main.go:21:19:</span> cannot use counter (variable of struct type CountingNotifier) as Notifier value in variable declaration: CountingNotifier does not implement Notifier (method Notify has pointer receiver)</code></pre></div><p><code>Notify</code> must change <code>Sent</code>, so it has a pointer receiver (<a href="../08-pointers-methods/">the methods lesson</a>), and only <code>*CountingNotifier</code> has it. The fix is to store the pointer: <code>var n Notifier = &amp;counter</code>. The interface then holds the address, and the count changes on the real <code>counter</code>.</p></div></div></section>
+<section id="two-interfaces-you-will-use-every-day"><h2>Two interfaces you will use every day</h2><div class="blocks"><div class="block"><h3>4. fmt.Stringer: how a value prints</h3><p>The <code>fmt</code> package defines <code>Stringer</code>: any type with a <code>String() string</code> method. Every <code>Print</code> function calls it. Rename the <code>Name</code> method of <code>Level</code> to <code>String</code>, and levels print as names:</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Level</span> <span class="k">int</span>
+
+<span class="k">const</span> (
+	Debug <span class="t">Level</span> = <span class="k">iota</span>
+	Info
+	Warning
+	Error
+)
+
+<span class="k">var</span> levelNames = []<span class="k">string</span>{<span class="s">&quot;DEBUG&quot;</span>, <span class="s">&quot;INFO&quot;</span>, <span class="s">&quot;WARNING&quot;</span>, <span class="s">&quot;ERROR&quot;</span>}
+
+<span class="k">func</span> (l <span class="t">Level</span>) <span class="f">String</span>() <span class="k">string</span> {
+	<span class="k">if</span> l &lt; <span class="n">0</span> || <span class="k">int</span>(l) &gt;= <span class="f">len</span>(levelNames) {
+		<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;Level(%d)&quot;</span>, <span class="k">int</span>(l))
+	}
+	<span class="k">return</span> levelNames[l]
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	current := Warning
+
+	fmt.<span class="f">Println</span>(current)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;level %v, number %d\n&quot;</span>, current, current)
+	fmt.<span class="f">Println</span>([]<span class="t">Level</span>{Info, Error})
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>WARNING
+level WARNING, number 2
+[INFO ERROR]</code></pre></div><p><code>%v</code> and <code>Println</code> use <code>String</code>; <code>%d</code> still prints the number. It is PHP’s <code>__toString</code>, picked up by an interface instead of a magic name.</p></div><div class="block"><h3>5. io.Writer: anything you can write to</h3><p><code>io.Writer</code> has one method, <code>Write(p []byte) (n int, err error)</code>. Files, <code>os.Stdout</code>, network connections, HTTP responses and in-memory buffers all satisfy it. <code>fmt.Fprintf</code> writes to any of them.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;io&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">writeReport</span>(w io.Writer, counts <span class="k">map</span>[<span class="k">string</span>]<span class="k">int</span>) <span class="k">error</span> {
+	<span class="k">for</span> _, level := <span class="k">range</span> []<span class="k">string</span>{<span class="s">&quot;INFO&quot;</span>, <span class="s">&quot;WARNING&quot;</span>, <span class="s">&quot;ERROR&quot;</span>} {
+		<span class="k">if</span> _, err := fmt.<span class="f">Fprintf</span>(w, <span class="s">&quot;%-8s %d\n&quot;</span>, level, counts[level]); err != <span class="k">nil</span> {
+			<span class="k">return</span> err
+		}
+	}
+	<span class="k">return</span> <span class="k">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	counts := <span class="k">map</span>[<span class="k">string</span>]<span class="k">int</span>{<span class="s">&quot;INFO&quot;</span>: <span class="n">4</span>, <span class="s">&quot;WARNING&quot;</span>: <span class="n">1</span>, <span class="s">&quot;ERROR&quot;</span>: <span class="n">2</span>}
+
+	<span class="k">if</span> err := <span class="f">writeReport</span>(os.Stdout, counts); err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;writing the report:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+
+	<span class="k">var</span> buffer strings.Builder
+	<span class="k">if</span> err := <span class="f">writeReport</span>(&amp;buffer, counts); err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;writing the report:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;the buffer holds %d bytes\n&quot;</span>, buffer.<span class="f">Len</span>())
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>INFO     4
+WARNING  1
+ERROR    2
+the buffer holds 33 bytes</code></pre></div><p>The same function writes to the terminal and to a <code>strings.Builder</code>, a buffer that collects text in memory. That is how you test code that prints: give it a buffer, then compare the buffer with what you expected. logstat’s report works this way from the build day on.</p><p><code>Fprintf</code> returns the number of bytes written and an error. Writing to a terminal rarely fails, but writing to a file on a full disk or a closed network connection does, so the error is checked; the count is not needed and goes to <code>_</code>. <code>strings.Builder</code>’s <code>Write</code> has a pointer receiver, so the function gets <code>&amp;buffer</code> (section 3).</p></div></div></section>
+<section id="any-and-type-switches"><h2>any and type switches</h2><div class="blocks"><div class="block"><h3>6. any holds a value of any type</h3><p><code>any</code> is the interface with no methods, so every type satisfies it. A type switch finds out what is inside.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">describe</span>(value <span class="k">any</span>) <span class="k">string</span> {
+	<span class="k">switch</span> v := value.(<span class="k">type</span>) {
+	<span class="k">case</span> <span class="k">nil</span>:
+		<span class="k">return</span> <span class="s">&quot;nothing&quot;</span>
+	<span class="k">case</span> <span class="k">string</span>:
+		<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;text of %d bytes&quot;</span>, <span class="f">len</span>(v))
+	<span class="k">case</span> <span class="k">int</span>:
+		<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;the number %d&quot;</span>, v)
+	<span class="k">case</span> []<span class="k">any</span>:
+		<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;a list of %d values&quot;</span>, <span class="f">len</span>(v))
+	<span class="k">default</span>:
+		<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;something else: %T&quot;</span>, v)
+	}
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	fmt.<span class="f">Println</span>(<span class="f">describe</span>(<span class="s">&quot;Astrid&quot;</span>))
+	fmt.<span class="f">Println</span>(<span class="f">describe</span>(<span class="n">42</span>))
+	fmt.<span class="f">Println</span>(<span class="f">describe</span>([]<span class="k">any</span>{<span class="n">1</span>, <span class="s">&quot;two&quot;</span>}))
+	fmt.<span class="f">Println</span>(<span class="f">describe</span>(<span class="n">4.5</span>))
+	fmt.<span class="f">Println</span>(<span class="f">describe</span>(<span class="k">nil</span>))
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>text of 6 bytes
+the number 42
+a list of 2 values
+something else: float64
+nothing</code></pre></div><p>In each <code>case</code>, <code>v</code> has that case’s type: a <code>string</code> in the string case, so <code>len(v)</code> works. It is PHP’s <code>match (true) { is_string($v) =&gt; … }</code>, checked by the compiler.</p><p><code>any</code> gives up the compiler’s help, so use it only where the type really cannot be known in advance: decoded JSON of unknown shape (Week 3) is the common case. Anywhere else, a concrete type or a small interface says more.</p></div><div class="block"><h3>7. A type assertion takes one type out</h3><p><code>value.(string)</code> claims the value is a <code>string</code>. With the comma-ok form, a wrong claim gives <code>false</code> instead of a panic.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> payload <span class="k">any</span> = <span class="s">&quot;booking.confirmed&quot;</span>
+
+	<span class="k">if</span> event, ok := payload.(<span class="k">string</span>); ok {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;event:&quot;</span>, event)
+	}
+
+	<span class="k">if</span> count, ok := payload.(<span class="k">int</span>); !ok {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;not an int; count is the zero value:&quot;</span>, count)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>event: booking.confirmed
+not an int; count is the zero value: 0</code></pre></div><p>The same comma-ok form as a map lookup (<a href="../04-slices-maps/">the slices and maps lesson</a>). Without <code>ok</code>, <code>payload.(int)</code> panics when the value is not an <code>int</code>; always use the two-value form on data from outside.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">Notifier.php</span></div>
+<pre class="code"><code>&lt;?php
+<span class="k">interface</span> <span class="t">Notifier</span>
+{
+    <span class="k">public</span> <span class="k">function</span> <span class="f">notify</span>(<span class="k">string</span> <span class="v">$message</span>): <span class="k">void</span>;
+}
+
+<span class="k">final</span> <span class="k">class</span> <span class="t">EmailNotifier</span> <span class="k">implements</span> <span class="t">Notifier</span>   <span class="c">// must name the interface</span>
+{
+    <span class="k">public</span> <span class="k">function</span> <span class="f">__construct</span>(<span class="k">private</span> <span class="k">string</span> <span class="v">$address</span>) {}
+
+    <span class="k">public</span> <span class="k">function</span> <span class="f">notify</span>(<span class="k">string</span> <span class="v">$message</span>): <span class="k">void</span> { <span class="c">/* … */</span> }
+}</code></pre>
+</div><p>In PHP a class satisfies an interface only if it says <code>implements</code>, so the interface must exist first and the class must know it. In Go the consumer defines the interface it needs, often in its own package, and existing types fit it without being touched.</p><p>That is why Go interfaces are usually small: one or two methods, like <code>io.Writer</code> and <code>fmt.Stringer</code>. Laravel’s contracts are large by comparison; a Go program would split <code>Illuminate\Contracts\Cache\Repository</code> into the three methods each caller actually uses.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>A Tour of Go: interfaces to Stringers, one small program</small></summary>
+<div class="testbody"><p>In A Tour of Go, do the methods pages from <a href="https://go.dev/tour/methods/9">Interfaces</a> to <a href="https://go.dev/tour/methods/18">Exercise: Stringers</a>. The pages on nil values inside interfaces (<a href="https://go.dev/tour/methods/11">11</a> to <a href="https://go.dev/tour/methods/13">13</a>) explain a trap that comes back in the error lesson.</p><div class="blocks"><div class="block"><h3>Exercise: a price rule</h3><p>Define <code>type PriceRule interface { Apply(cents int) int; String() string }</code>. Write two rules: <code>PercentOff{Percent int}</code> and <code>FixedFee{Cents int}</code>. Apply a slice of rules, in order, to a total of 38850 cents, and print each rule with <code>%v</code> and the running total after it.</p></div><div class="block"><details class="solution"><summary>Show the solution</summary><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">PriceRule</span> <span class="k">interface</span> {
+	<span class="f">Apply</span>(cents <span class="k">int</span>) <span class="k">int</span>
+	<span class="f">String</span>() <span class="k">string</span>
+}
+
+<span class="k">type</span> <span class="t">PercentOff</span> <span class="k">struct</span> {
+	Percent <span class="k">int</span>
+}
+
+<span class="k">func</span> (p <span class="t">PercentOff</span>) <span class="f">Apply</span>(cents <span class="k">int</span>) <span class="k">int</span> {
+	<span class="k">return</span> cents * (<span class="n">100</span> - p.Percent) / <span class="n">100</span>
+}
+
+<span class="k">func</span> (p <span class="t">PercentOff</span>) <span class="f">String</span>() <span class="k">string</span> {
+	<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%d%% off&quot;</span>, p.Percent)
+}
+
+<span class="k">type</span> <span class="t">FixedFee</span> <span class="k">struct</span> {
+	Cents <span class="k">int</span>
+}
+
+<span class="k">func</span> (f <span class="t">FixedFee</span>) <span class="f">Apply</span>(cents <span class="k">int</span>) <span class="k">int</span> {
+	<span class="k">return</span> cents + f.Cents
+}
+
+<span class="k">func</span> (f <span class="t">FixedFee</span>) <span class="f">String</span>() <span class="k">string</span> {
+	<span class="k">return</span> fmt.<span class="f">Sprintf</span>(<span class="s">&quot;fee of %d cents&quot;</span>, f.Cents)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	rules := []<span class="t">PriceRule</span>{<span class="t">PercentOff</span>{Percent: <span class="n">10</span>}, <span class="t">FixedFee</span>{Cents: <span class="n">4500</span>}}
+
+	total := <span class="n">38850</span>
+	<span class="k">for</span> _, rule := <span class="k">range</span> rules {
+		total = rule.<span class="f">Apply</span>(total)
+		fmt.<span class="f">Printf</span>(<span class="s">&quot;%-20v %d\n&quot;</span>, rule, total)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>10% off              34965
+fee of 4500 cents    39465</code></pre></div><p><code>%%</code> prints a literal percent sign in a <code>Printf</code> template. Because <code>PriceRule</code> includes <code>String()</code>, <code>%v</code> prints each rule by its own description.</p></details></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>Define small interfaces where they are used; types satisfy them without saying so.</li><li>A method with a pointer receiver belongs to the pointer: store <code>&amp;value</code> in the interface.</li><li>Write to an <code>io.Writer</code> instead of <code>os.Stdout</code>, and tests can read what you wrote.</li></ul>
+<button type="button" class="donebtn" data-scene="9" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow: wrapping errors with context, and finding a known error inside a chain.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../08-pointers-methods/"><small>← Week 2 · Day 1</small>Pointers and methods</a>
+<a rel="next" href="../10-error-wrapping/"><small>Week 2 · Day 3 →</small>Wrapping and inspecting errors</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":false,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":false,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":false,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":false,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":false,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":false,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":false,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":false,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":false,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":false,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":false,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":false,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":false,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":false,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>
