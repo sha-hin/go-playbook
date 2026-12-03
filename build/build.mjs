@@ -204,7 +204,10 @@ function appResultHtml(b, r) {
   const cmdBox = ({ args, out, exit }) => outputBox(['$ ./app', ...args.map(quote)].join(' '), codeHtml(out, 'goout') + (exit ? `\n<span class="exit">exit code ${exit}</span>` : ''), exit ? 'failed' : '');
   let html = (r.commands || []).map(cmdBox).join('');
   if (r.serve) {
-    html += r.serve.map(({ args, out, wait }) => wait ? `<p class="wait">${esc(`${wait / 1000} s later:`)}</p>` : outputBox(`$ curl ${args.map(quote).join(' ')}`, codeHtml(out, 'http'), /^HTTP\/[\d.]+ [45]/.test(out) ? 'failed' : '')).join('');
+    const logLabel = a => a.length ? `the log of ./app ${a.join(' ')}, stopped with Ctrl-C` : 'the log of ./app (the server), stopped with Ctrl-C';
+    html += r.serve.map(({ args, out, wait, restart }) => restart
+      ? restart.map(o => outputBox(logLabel(o.args), codeHtml(o.log, 'goout'), '')).join('') + '<p class="wait">Started again, as after a deploy:</p>'
+      : wait ? `<p class="wait">${esc(`${wait / 1000} s later:`)}</p>` : outputBox(`$ curl ${args.map(quote).join(' ')}`, codeHtml(out, 'http'), /^HTTP\/[\d.]+ [45]/.test(out) ? 'failed' : '')).join('');
     if (r.log) html += outputBox('the log of ./app (the server), after Ctrl-C', codeHtml(r.log, 'goout'), '');
     for (const o of r.alongside || []) html += outputBox(`the log of ./app ${o.args.join(' ')}, after Ctrl-C`, codeHtml(o.log, 'goout'), '');
   }

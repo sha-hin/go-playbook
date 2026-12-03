@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Workflows: Go for PHP developers, week 6 day 5 | Go Playbook</title>
+<meta name="description" content="Week 6, Day 5 of Go for PHP developers: Laravel Go workflows. A booking request written as one Handle method: steps that run once and save their result, WaitWithin and Resume for the host’s decision, StartOnce, the rules that make Handle replayable, a run that survives a restart of every process, and a decision that times out.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/40-lg-workflows/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Workflows: Go for PHP developers, week 6 day 5 | Go Playbook">
+<meta property="og:description" content="Week 6, Day 5 of Go for PHP developers: Laravel Go workflows. A booking request written as one Handle method: steps that run once and save their result, WaitWithin and Resume for the host’s decision, StartOnce, the rules that make Handle replayable, a run that survives a restart of every process, and a decision that times out.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/40-lg-workflows/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Workflows: Go for PHP developers, week 6 day 5 | Go Playbook">
+<meta name="twitter:description" content="Week 6, Day 5 of Go for PHP developers: Laravel Go workflows. A booking request written as one Handle method: steps that run once and save their result, WaitWithin and Resume for the host’s decision, StartOnce, the rules that make Handle replayable, a run that survives a restart of every process, and a decision that times out.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 6, Day 5: Workflows","description":"Week 6, Day 5 of Go for PHP developers: Laravel Go workflows. A booking request written as one Handle method: steps that run once and save their result, WaitWithin and Resume for the host’s decision, StartOnce, the rules that make Handle replayable, a run that survives a restart of every process, and a decision that times out.","url":"https://sha-hin.github.io/go-playbook/40-lg-workflows/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/40-lg-workflows/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["workflows","durable execution","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 6, Day 5: Workflows","item":"https://sha-hin.github.io/go-playbook/40-lg-workflows/"}]}]}</script>
+</head>
+<body data-page="40-lg-workflows" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 6 · Laravel Go › Day 5 · lesson 40 of 42 · 30 min reading + 60 min practice</p>
+<h1>Workflows</h1>
+<p class="subtitle">A long process written as one method: each step runs once, and the flow survives restarts.</p>
+<p class="tags"><span class="ptag">workflows</span><span class="ptag">durable execution</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#setup">Setup</a></li><li><a href="#the-workflow">The workflow</a></li><li><a href="#starting-and-resuming">Starting and resuming</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>A booking request at Nordic Stays is a process, not a request: email the guest that the host was asked, wait up to 48 hours for the host, save the answer, email the guest again. In PHP Laravel that is a chain of jobs, a <code>status</code> column, and a scheduled command that finds the requests nobody answered. In Laravel Go it can be one method.</p><p>A <b>workflow</b> runs that method on the queue of <a href="../39-lg-queues-tasks/">the queues lesson</a>. Each step runs once and its result is saved; when the method has to wait, the run stops and uses no worker until it has something to do. Today the booking request, from start to answer, through a restart and a timeout.</p></section>
+<section id="setup"><h2>Setup</h2><div class="blocks"><div class="block"><h3>1. The tables, and the list</h3><p>Runs are stored in five tables that <code>workflow.CreateTables</code> creates, so they need a migration, listed after the bookings one:</p><div class="codebox">
+<div class="filehead"><span class="path">database/migrations/2026_12_04_090200_create_workflow_tables.go</span></div>
+<pre class="code"><code><span class="k">package</span> migrations
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/workflow&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">createWorkflowTables</span>(ctx context.Context) <span class="k">error</span> {
+	<span class="k">return</span> workflow.<span class="f">CreateTables</span>(ctx)
+}</code></pre>
+</div><p><code>workflow_runs</code> holds each run, <code>workflow_steps</code> each step’s saved result, and the other three the waits, the values that resume them, and attributes. Like the queue, it is all rows in your Postgres.</p></div><div class="block"><h3>2. Registering the workflow</h3><p>A workflow is found by its name when a worker advances it, so it is listed like a job, in <code>workflows.All</code>, and the list goes into <code>bootstrap/app.go</code>:</p><div class="codebox">
+<div class="filehead"><span class="path">bootstrap/app.go</span></div>
+<pre class="code"><code><span class="k">package</span> bootstrap
+
+<span class="k">import</span> (
+	laravel <span class="s">&quot;go.laravel.com&quot;</span>
+	<span class="s">&quot;go.laravel.com/auth&quot;</span>
+	<span class="s">&quot;go.laravel.com/config&quot;</span>
+	<span class="s">&quot;go.laravel.com/db&quot;</span>
+	<span class="s">&quot;go.laravel.com/db/postgres&quot;</span>
+	<span class="s">&quot;go.laravel.com/inertia&quot;</span>
+	<span class="s">&quot;go.laravel.com/web&quot;</span>
+
+	<span class="s">&quot;app/commands&quot;</span>
+	<span class="s">&quot;app/database/migrations&quot;</span>
+	<span class="s">&quot;app/database/schema&quot;</span>
+	<span class="s">&quot;app/database/seeders&quot;</span>
+	<span class="s">&quot;app/jobs&quot;</span>
+	<span class="s">&quot;app/listeners&quot;</span>
+	<span class="s">&quot;app/models&quot;</span>
+	<span class="s">&quot;app/resources&quot;</span>
+	<span class="s">&quot;app/routes&quot;</span>
+	<span class="s">&quot;app/services&quot;</span>
+	<span class="s">&quot;app/workflows&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">Options</span>() laravel.Options {
+	<span class="k">return</span> laravel.<span class="t">Options</span>{
+		Routes: laravel.<span class="t">Routes</span>{
+			Web:      routes.Web,
+			API:      routes.API,
+			Channels: routes.Channels,
+			Health:   <span class="s">&quot;/up&quot;</span>,
+		},
+		Middleware: <span class="k">func</span>(m *laravel.Middleware, cfg *config.Config) {
+			m.Web.<span class="f">Append</span>(auth.Session[models.User]{})
+
+			m.Web.<span class="f">Append</span>(inertia.<span class="t">Middleware</span>{
+				Share:     share,
+				ErrorPage: <span class="s">&quot;Error&quot;</span>,
+			})
+		},
+		Views: resources.Views,
+
+		Drivers:    []db.<span class="t">Driver</span>{postgres.Driver},
+		Migrations: migrations.All,
+		Schema:     schema.Dumps,
+		Seeders:    seeders.All,
+
+		Commands:  commands.All,
+		Schedule:  commands.Schedule,
+		Listeners: listeners.All,
+		Jobs:      jobs.All,
+		Workflows: workflows.All,
+
+		Services: laravel.<span class="f">BuildServices</span>(services.New),
+	}
+}
+
+<span class="k">func</span> <span class="f">share</span>(r *web.Request) (inertia.Props, <span class="k">error</span>) {
+	<span class="k">return</span> inertia.<span class="t">Props</span>{
+		<span class="s">&quot;name&quot;</span>:   config.<span class="f">From</span>(r).App.Name,
+		<span class="s">&quot;status&quot;</span>: r.<span class="f">Session</span>().<span class="f">Get</span>(<span class="s">&quot;status&quot;</span>),
+	}, <span class="k">nil</span>
+}</code></pre>
+</div><p>Two lines: the import and <code>Workflows: workflows.All</code>. <code>workflows/workflows.go</code> holds <code>var All = []any{ConfirmBooking{}}</code>. The booking model gets a third status, <code>Declined</code>.</p></div></div></section>
+<section id="the-workflow"><h2>The workflow</h2><div class="blocks"><div class="block"><h3>3. Handle: the whole process in one method</h3><p>A workflow is a struct whose fields are its input, stored as JSON when the run starts. <code>Handle</code> receives the <code>*workflow.Run</code>, whose methods are the steps that survive:</p><div class="codebox">
+<div class="filehead"><span class="path">workflows/confirm_booking.go</span></div>
+<pre class="code"><code><span class="k">package</span> workflows
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/db&quot;</span>
+	<span class="s">&quot;go.laravel.com/httpclient&quot;</span>
+	<span class="s">&quot;go.laravel.com/model&quot;</span>
+	<span class="s">&quot;go.laravel.com/workflow&quot;</span>
+
+	<span class="s">&quot;app/models&quot;</span>
+	<span class="s">&quot;app/services&quot;</span>
+)
+
+<span class="k">type</span> <span class="t">Decision</span> <span class="k">string</span>
+
+<span class="k">const</span> (
+	Approved <span class="t">Decision</span> = <span class="s">&quot;approved&quot;</span>
+	Declined <span class="t">Decision</span> = <span class="s">&quot;declined&quot;</span>
+)
+
+<span class="c">// ConfirmBooking asks the host to approve a booking request, and waits for the answer.</span>
+<span class="k">type</span> <span class="t">ConfirmBooking</span> <span class="k">struct</span> {
+	BookingID           <span class="k">int64</span> <span class="s">`json:&quot;booking_id&quot;`</span>
+	DecideWithinSeconds <span class="k">int</span>   <span class="s">`json:&quot;decide_within_seconds&quot;`</span>
+}
+
+<span class="c">// DecisionToken names the wait for a booking's decision, so a handler can resume it.</span>
+<span class="k">func</span> <span class="f">DecisionToken</span>(bookingID <span class="k">int64</span>) workflow.Token[Decision] {
+	<span class="k">return</span> workflow.<span class="f">Token</span>[Decision](fmt.<span class="f">Sprintf</span>(<span class="s">&quot;bookings.%d.decision&quot;</span>, bookingID))
+}
+
+<span class="k">func</span> (c <span class="t">ConfirmBooking</span>) <span class="f">Handle</span>(run *workflow.Run) (models.Status, <span class="k">error</span>) {
+	<span class="k">if</span> err := run.<span class="f">Do</span>(<span class="s">&quot;tell the guest we asked&quot;</span>, c.<span class="f">message</span>(<span class="s">&quot;received&quot;</span>)); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="s">&quot;&quot;</span>, err
+	}
+
+	within := time.<span class="f">Duration</span>(c.DecideWithinSeconds) * time.Second
+	decision, decided, err := run.<span class="f">WaitWithin</span>(<span class="f">DecisionToken</span>(c.BookingID), within)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="s">&quot;&quot;</span>, err
+	}
+
+	status := models.Confirmed
+	<span class="k">if</span> !decided || decision == Declined {
+		status = models.Declined
+	}
+
+	<span class="k">if</span> err := run.<span class="f">Do</span>(<span class="s">&quot;save the status&quot;</span>, c.<span class="f">save</span>(status)); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="s">&quot;&quot;</span>, err
+	}
+	<span class="k">if</span> err := run.<span class="f">Do</span>(<span class="s">&quot;tell the guest the answer&quot;</span>, c.<span class="f">message</span>(<span class="k">string</span>(status))); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="s">&quot;&quot;</span>, err
+	}
+
+	<span class="k">return</span> status, <span class="k">nil</span>
+}
+
+<span class="k">func</span> (c <span class="t">ConfirmBooking</span>) <span class="f">save</span>(status models.Status) <span class="k">func</span>(context.Context) <span class="k">error</span> {
+	<span class="k">return</span> <span class="k">func</span>(ctx context.Context) <span class="k">error</span> {
+		booking, err := model.<span class="f">Find</span>[models.Booking](ctx, c.BookingID)
+		<span class="k">if</span> err != <span class="k">nil</span> {
+			<span class="k">return</span> err
+		}
+
+		<span class="k">return</span> model.<span class="f">Update</span>(ctx, &amp;booking, db.<span class="t">Values</span>{<span class="s">&quot;status&quot;</span>: status})
+	}
+}
+
+<span class="c">// message asks the Laravel app to email the guest, once: a retried step sends the same key.</span>
+<span class="k">func</span> (c <span class="t">ConfirmBooking</span>) <span class="f">message</span>(kind <span class="k">string</span>) <span class="k">func</span>(context.Context) <span class="k">error</span> {
+	<span class="k">return</span> <span class="k">func</span>(ctx context.Context) <span class="k">error</span> {
+		url := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%s/api/bookings/%d/reminders&quot;</span>, services.<span class="f">From</span>(ctx).LaravelURL, c.BookingID)
+		_, err := httpclient.<span class="f">EnsureSuccessful</span>().
+			<span class="f">Header</span>(<span class="s">&quot;Idempotency-Key&quot;</span>, workflow.<span class="f">CurrentStep</span>(ctx).Key).
+			<span class="f">JSON</span>(<span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;channel&quot;</span>: <span class="s">&quot;email&quot;</span>, <span class="s">&quot;template&quot;</span>: <span class="s">&quot;booking.&quot;</span> + kind}).
+			<span class="f">Post</span>(ctx, url)
+
+		<span class="k">return</span> err
+	}
+}</code></pre>
+</div><p><code>run.Do(name, fn)</code> runs <code>fn</code> once and saves that it succeeded under its name; <code>run.Step(name, fn)</code> does the same for a function that returns a value. A failing step is tried 3 times by default, 10 s and then a minute apart, without holding a worker during the wait.</p><p><code>run.WaitWithin(token, within)</code> suspends the run until another part of the app resumes the token with a <code>Decision</code>, or the time passes; <code>decided</code> says which. The token <code>bookings.2.decision</code> is a name, chosen so the decision handler can build the same one from the URL.</p><p><code>workflow.CurrentStep(ctx).Key</code> is the run’s ID plus the step’s name: the same on every try of that step. Sent as an <code>Idempotency-Key</code>, it lets the Laravel app recognise a retry of a message it already sent (<a href="../34-service/">the service lesson</a> built the same idea with a client reference).</p></div><div class="block"><h3>4. The rules for Handle</h3><p>Here is the part that is new. When the run wakes up, the worker calls <code>Handle</code> again <b>from the top</b>. Every step that already ran returns its saved result without running, and the first step that has not run, runs. So <code>Handle</code> must take the same path every time it reaches the same point:</p><div class="tablewrap"><table><thead><tr><th scope="col">Rule</th><th scope="col">Because</th></tr></thead>
+<tbody><tr><th scope="row">Every query and HTTP call goes inside a step</th><td>outside a step it runs again on every advance, and may return something different</td></tr><tr><th scope="row">Branch only on the fields and on what steps and waits returned</th><td><code>time.Now()</code> or a random number outside a step is different on the next advance</td></tr><tr><th scope="row">Each step has its own name</th><td>the name is how a saved result is found again</td></tr><tr><th scope="row">Configuration goes into the fields at the start</th><td>a setting changed by a deploy must not change a run in flight</td></tr></tbody></table></div><p>The last rule is why <code>DecideWithinSeconds</code> is a field, set by the handler from the services, and not read from the services inside <code>Handle</code>. Laravel checks what it can (a reused step name, a wait’s token reused) and fails the run with an error that names the rule.</p></div></div></section>
+<section id="starting-and-resuming"><h2>Starting and resuming</h2><div class="blocks"><div class="block"><h3>5. Starting a run once</h3><p><code>workflow.Start</code> saves the run and queues its first advance. A form submitted twice would start two runs, so the handler uses <code>StartOnce</code> with a key: while a run holds the key, starting again returns that run.</p><div class="codebox">
+<div class="filehead"><span class="path">handlers/confirmations/confirmations.go</span></div>
+<pre class="code"><code><span class="k">package</span> confirmations
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;net/http&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/model&quot;</span>
+	<span class="s">&quot;go.laravel.com/web&quot;</span>
+	<span class="s">&quot;go.laravel.com/workflow&quot;</span>
+
+	<span class="s">&quot;app/models&quot;</span>
+	<span class="s">&quot;app/services&quot;</span>
+	<span class="s">&quot;app/workflows&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">Store</span>(r *web.Request) *web.Response {
+	booking, err := model.<span class="f">FromRoute</span>[models.Booking](r, <span class="s">&quot;booking&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+
+	key := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;bookings.%d.confirmation&quot;</span>, booking.ID)
+	started, err := workflow.<span class="f">StartOnce</span>(r, key, workflows.<span class="t">ConfirmBooking</span>{
+		BookingID:           booking.ID,
+		DecideWithinSeconds: services.<span class="f">From</span>(r).DecideWithinSeconds,
+	})
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+
+	<span class="k">return</span> web.<span class="f">JSON</span>(<span class="k">map</span>[<span class="k">string</span>]workflow.<span class="t">RunID</span>{<span class="s">&quot;run&quot;</span>: started.ID}).<span class="f">WithStatus</span>(http.StatusAccepted)
+}</code></pre>
+</div><p><code>StartOnce</code> returns <code>started.ID</code>, the run’s ID, and <code>started.Outcome</code>, which says whether the run is new or already existed. The key is given up when the run completes, fails or is cancelled, so the same booking can be asked again later.</p></div><div class="block"><h3>6. Resuming it</h3><p>The host’s answer arrives as a request. <code>workflow.Resume</code> delivers the value to the run that waits for the token:</p><div class="codebox">
+<div class="filehead"><span class="path">handlers/decisions/decisions.go</span></div>
+<pre class="code"><code><span class="k">package</span> decisions
+
+<span class="k">import</span> (
+	<span class="s">&quot;net/http&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/model&quot;</span>
+	<span class="s">&quot;go.laravel.com/validation&quot;</span>
+	<span class="s">&quot;go.laravel.com/validation/rule&quot;</span>
+	<span class="s">&quot;go.laravel.com/web&quot;</span>
+	<span class="s">&quot;go.laravel.com/workflow&quot;</span>
+
+	<span class="s">&quot;app/models&quot;</span>
+	<span class="s">&quot;app/workflows&quot;</span>
+)
+
+<span class="k">type</span> <span class="t">StoreDecision</span> <span class="k">struct</span> {
+	Decision workflows.Decision <span class="s">`json:&quot;decision&quot;`</span>
+}
+
+<span class="k">func</span> (f *<span class="t">StoreDecision</span>) <span class="f">Rules</span>() validation.Rules {
+	<span class="k">return</span> validation.<span class="f">For</span>(f,
+		rule.<span class="f">Field</span>(&amp;f.Decision, rule.Required, rule.<span class="f">In</span>(workflows.Approved, workflows.Declined)),
+	)
+}
+
+<span class="k">func</span> <span class="f">Store</span>(r *web.Request) *web.Response {
+	booking, err := model.<span class="f">FromRoute</span>[models.Booking](r, <span class="s">&quot;booking&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+
+	form, err := r.<span class="f">Validate</span>[StoreDecision]()
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+
+	resumed, err := workflow.<span class="f">Resume</span>(r, workflows.<span class="f">DecisionToken</span>(booking.ID), form.Decision)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+	<span class="k">if</span> resumed == workflow.ResumeNotFound {
+		<span class="k">return</span> web.<span class="f">Abortf</span>(http.StatusConflict, <span class="s">&quot;Booking %d is not waiting for a decision.&quot;</span>, booking.ID)
+	}
+
+	<span class="k">return</span> web.<span class="f">NoContent</span>()
+}</code></pre>
+</div><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8080/api/bookings/2/confirmation</span><pre><code><span class="g">HTTP/1.1 202 Accepted</span>
+<span class="t">Content-Length</span>: 46
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: faffc963c2d9eefdb0e88138b38bcafc
+
+{<span class="s">&quot;run&quot;</span>:<span class="s">&quot;01a23d67-be60-7024-8807-6aa8ba00c09c&quot;</span>}</code></pre></div><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8080/api/bookings/2/confirmation</span><pre><code><span class="g">HTTP/1.1 202 Accepted</span>
+<span class="t">Content-Length</span>: 46
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: faeb00d816230eb70723a964b597e150
+
+{<span class="s">&quot;run&quot;</span>:<span class="s">&quot;01a23d67-be60-7024-8807-6aa8ba00c09c&quot;</span>}</code></pre></div><p class="wait">3 s later:</p><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;decision&quot;:&quot;approved&quot;}' http://127.0.0.1:8080/api/bookings/2/decision</span><pre><code><span class="g">HTTP/1.1 204 No Content</span>
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: 4b75de8a2b9d05990f9ee75af261107e</code></pre></div><p class="wait">4 s later:</p><div class="output failed"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;decision&quot;:&quot;approved&quot;}' http://127.0.0.1:8080/api/bookings/2/decision</span><pre><code><span class="e">HTTP/1.1 409 Conflict</span>
+<span class="t">Content-Length</span>: 54
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: ef577eee6343bdf09dc64e4db4bd3859
+
+{<span class="s">&quot;message&quot;</span>:<span class="s">&quot;Booking 2 is not waiting for a decision.&quot;</span>}</code></pre></div><div class="output"><span>the log of ./app (the server), after Ctrl-C</span><pre><code>Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.
+POST    202  /api/bookings/2/confirmation  16.5ms
+POST    202  /api/bookings/2/confirmation  1.6ms
+POST    204  /api/bookings/2/decision  7.5ms
+POST    409  /api/bookings/2/decision  2.3ms
+Stopping. Waiting up to 20s for the work in progress.</code></pre></div><div class="output"><span>the log of ./app queue:work, after Ctrl-C</span><pre><code>Processing jobs from `database:default`. Press Ctrl+C to stop.
+laravel.workflow.advance  23.5ms
+laravel.workflow.advance  15.4ms</code></pre></div><div class="output"><span>$ ./app workflow:show 01a23d67-be60-7024-8807-6aa8ba00c09c</span><pre><code>Run       01a23d67-be60-7024-8807-6aa8ba00c09c
+Workflow  workflows.ConfirmBooking
+Status    completed
+Queue     database:default
+Input     {&quot;booking_id&quot;:2,&quot;decide_within_seconds&quot;:172800}
+Started   2026-12-03 21:35:38
+Finished  2026-12-03 21:35:43
+Output    &quot;confirmed&quot;
+
+Kind  Name                       Status     Tries  Took   Error
+step  tell the guest we asked    completed  1      9.2ms
+wait  bookings.2.decision        completed         3.03s
+step  save the status            completed  1      1.5ms
+step  tell the guest the answer  completed  1      1.3ms</code></pre></div><p>The two <code>confirmation</code> requests answer the <b>same</b> run ID: <code>StartOnce</code> saw the key. The worker advanced the run, sent the first message and suspended at the wait. The decision resumed it: 204. A second decision finds no run waiting for the token, so <code>ResumeNotFound</code> and a 409; a late double click cannot decide anything.</p><p><code>workflow:show</code> lists what the run did: three steps that ran once each, the wait and how long it took, the input, and the output <code>&quot;confirmed&quot;</code>, the value <code>Handle</code> returned. The worker log has two advances, one before the wait and one after it.</p><p>A token is a name, not a secret: anyone who can reach this route can decide a booking. On the build day the route sits behind the API key of <a href="../37-lg-routes-validation/">the routes lesson</a>.</p></div><div class="block"><h3>7. Through a restart</h3><p>The same request, but while the run waits, the server and the worker both stop with Ctrl-C and start again, as in a deploy:</p><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8080/api/bookings/2/confirmation</span><pre><code><span class="g">HTTP/1.1 202 Accepted</span>
+<span class="t">Content-Length</span>: 46
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: d47fbb88d027ef20f4a91d123dcf1e25
+
+{<span class="s">&quot;run&quot;</span>:<span class="s">&quot;01a23d67-ecbf-7c4e-8b9a-7819c37cc39c&quot;</span>}</code></pre></div><p class="wait">3 s later:</p><div class="output"><span>the log of ./app queue:work, stopped with Ctrl-C</span><pre><code>Processing jobs from `database:default`. Press Ctrl+C to stop.
+laravel.workflow.advance  12.1ms</code></pre></div><div class="output"><span>the log of ./app (the server), stopped with Ctrl-C</span><pre><code>Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.
+POST    202  /api/bookings/2/confirmation  11.6ms
+Stopping. Waiting up to 20s for the work in progress.</code></pre></div><p class="wait">Started again, as after a deploy:</p><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;decision&quot;:&quot;declined&quot;}' http://127.0.0.1:8080/api/bookings/2/decision</span><pre><code><span class="g">HTTP/1.1 204 No Content</span>
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: 72a54eccf91d02500430d0605759c62e</code></pre></div><p class="wait">4 s later:</p><div class="output"><span>the log of ./app (the server), after Ctrl-C</span><pre><code>Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.
+POST    204  /api/bookings/2/decision  33.6ms
+Stopping. Waiting up to 20s for the work in progress.</code></pre></div><div class="output"><span>the log of ./app queue:work, after Ctrl-C</span><pre><code>Processing jobs from `database:default`. Press Ctrl+C to stop.
+laravel.workflow.advance  16.1ms</code></pre></div><div class="output"><span>$ ./app workflow:show 01a23d67-ecbf-7c4e-8b9a-7819c37cc39c</span><pre><code>Run       01a23d67-ecbf-7c4e-8b9a-7819c37cc39c
+Workflow  workflows.ConfirmBooking
+Status    completed
+Queue     database:default
+Input     {&quot;booking_id&quot;:2,&quot;decide_within_seconds&quot;:172800}
+Started   2026-12-03 21:35:50
+Finished  2026-12-03 21:35:56
+Output    &quot;declined&quot;
+
+Kind  Name                       Status     Tries  Took   Error
+step  tell the guest we asked    completed  1      2.0ms
+wait  bookings.2.decision        completed         4.24s
+step  save the status            completed  1      1.4ms
+step  tell the guest the answer  completed  1      1.5ms</code></pre></div><p>Nothing in memory survived, and nothing needed to: the run, its first step and its wait are rows. The new worker took the resumed run, skipped the step that had already run (the message was not sent twice), and went on. This is what <a href="../34-service/">the service lesson</a> had to build with a status column and a resume at startup.</p></div><div class="block"><h3>8. No answer in time</h3><p>With <code>BOOKING_DECIDE_WITHIN_SECONDS=3</code> and no decision at all:</p><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8080/api/bookings/2/confirmation</span><pre><code><span class="g">HTTP/1.1 202 Accepted</span>
+<span class="t">Content-Length</span>: 46
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: ba3f0a6e8648a6638f2de9b3888c40d5
+
+{<span class="s">&quot;run&quot;</span>:<span class="s">&quot;01a23d68-1f63-7d53-b2d0-9280027d7e64&quot;</span>}</code></pre></div><p class="wait">9 s later:</p><div class="output"><span>the log of ./app (the server), after Ctrl-C</span><pre><code>Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.
+POST    202  /api/bookings/2/confirmation  12.0ms
+Stopping. Waiting up to 20s for the work in progress.</code></pre></div><div class="output"><span>the log of ./app queue:work, after Ctrl-C</span><pre><code>Processing jobs from `database:default`. Press Ctrl+C to stop.
+laravel.workflow.advance  17.2ms
+laravel.workflow.advance  14.4ms</code></pre></div><div class="output"><span>$ ./app workflow:show 01a23d68-1f63-7d53-b2d0-9280027d7e64</span><pre><code>Run       01a23d68-1f63-7d53-b2d0-9280027d7e64
+Workflow  workflows.ConfirmBooking
+Status    completed
+Queue     database:default
+Input     {&quot;booking_id&quot;:2,&quot;decide_within_seconds&quot;:3}
+Started   2026-12-03 21:36:03
+Finished  2026-12-03 21:36:08
+Output    &quot;declined&quot;
+
+Kind  Name                       Status     Tries  Took   Error
+step  tell the guest we asked    completed  1      1.8ms
+wait  bookings.2.decision        completed         3.03s
+step  save the status            completed  1      1.9ms
+step  tell the guest the answer  completed  1      1.2ms</code></pre></div><p><code>workflow:show</code> lists the wait as completed after 3 s with no value: <code>WaitWithin</code> returned <code>decided</code> false, so the booking was declined and the guest told, with no scheduled command looking for old requests. The timeout is a delayed job on the queue, so it needs a running worker; a worker that was down at that moment picks it up when it starts.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">app/Jobs/AskHost.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">namespace</span> <span class="t">App</span>\<span class="t">Jobs</span>;
+
+<span class="k">use</span> <span class="t">App</span>\<span class="t">Models</span>\<span class="t">Booking</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Contracts</span>\<span class="t">Queue</span>\<span class="t">ShouldQueue</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Foundation</span>\<span class="t">Queue</span>\<span class="t">Queueable</span>;
+
+<span class="c">// Step 1 of 3. Step 2 is the host's request to /decision, which updates the status</span>
+<span class="c">// and dispatches NotifyGuest. Step 3 is a scheduled command that declines every</span>
+<span class="c">// pending booking older than 48 hours and dispatches NotifyGuest for each.</span>
+<span class="k">class</span> <span class="t">AskHost</span> <span class="k">implements</span> <span class="t">ShouldQueue</span>
+{
+    <span class="k">use</span> <span class="t">Queueable</span>;
+
+    <span class="k">public</span> <span class="k">function</span> <span class="f">__construct</span>(<span class="k">public</span> <span class="t">Booking</span> <span class="v">$booking</span>) {}
+
+    <span class="k">public</span> <span class="k">function</span> <span class="f">handle</span>(): <span class="k">void</span>
+    {
+        <span class="k">$this</span>-&gt;booking-&gt;<span class="f">update</span>([<span class="s">'status'</span> =&gt; <span class="s">'awaiting_host'</span>]);
+        <span class="t">NotifyGuest</span>::<span class="f">dispatch</span>(<span class="k">$this</span>-&gt;booking, <span class="s">'received'</span>);
+    }
+}</code></pre>
+</div><p>The PHP version spreads one process over a job, a controller, a scheduled command and a <code>status</code> column whose values are the states. Each piece is simple; the process exists only in your head and in the comments. Laravel Go’s workflow keeps it in one method that reads in order, and stores the state for you.</p><p>The price is the rules of section 4: <code>Handle</code> is replayed, so it must be deterministic, and a change to a workflow with runs in flight needs care (rename a step and its runs run it again). PHP Laravel has no workflows in the framework itself; the Durable Workflow package (formerly Laravel Workflow) adds them on Laravel’s queues.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>The workflows guide; a reminder before check-in</small></summary>
+<div class="testbody"><p>Read <code>workflows.md</code> in the app’s bundled docs: “Steps”, “Rules for Handle”, “Sleeping”, and “Waiting and resuming”.</p><div class="blocks"><div class="block"><h3>Exercise: remind the guest</h3><p>After a confirmed booking, make the workflow sleep until 09:00 UTC on the day before the check-in with <code>run.SleepUntil</code>, then send a reminder step. Compute the time from the booking’s <code>check_in</code> <b>inside a step</b> (<code>run.Step(&quot;reminder time&quot;, …)</code>), not in <code>Handle</code> directly: which rule of section 4 would the other way break? Test it with a check-in tomorrow and a running worker, and read <code>workflow:show</code> while it sleeps.</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li><code>Handle</code> is replayed from the top: all I/O inside steps, branches only on fields and step results.</li><li>Settings that shape a run go into its fields when it starts.</li><li>Start with <code>StartOnce</code> and a key; a token names a wait, it is not a secret.</li></ul>
+<button type="button" class="donebtn" data-scene="40" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow: the build day: the analysis service of Week 5, on Laravel Go.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../39-lg-queues-tasks/"><small>← Week 6 · Day 4</small>Queues and tasks</a>
+<span class="soon"><small>Week 6 · Day 6, coming soon</small>Build the service on Laravel Go</span>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":true,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":true,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":true,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":true,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":true,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":true,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":true,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":true,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":true,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":true,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":true,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":true,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":true,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":true,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":true,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":true,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":true,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":true,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":true,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":true},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":true},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":true},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":true},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":true},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":true},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":true},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":true},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":true},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":true},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":true},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":true},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":true},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":true}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

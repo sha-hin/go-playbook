@@ -267,7 +267,16 @@ async function checkApp(b, key, where) {
       if (extra.status !== 0) { failures.push(`${where}: db SQL failed:\n${extra.stderr}`); return; }
     }
     // One ./app command, stdout and stderr in one file, in the order a terminal shows them.
+    // {{latest-workflow-run}} in a command's arguments is the ID of the newest workflow run, which is a
+    // new UUID on every check; the page shows the real ID that was passed.
+    const latestRun = () => spawnSync('psql', ['postgres://postgres@127.0.0.1:5432/laravel', '-tA', '-c', 'select id from workflow_runs order by created_at desc, id desc limit 1'], { encoding: 'utf8' }).stdout.trim();
     const command = (args, expectExit) => {
+      if ((args.args || args).includes('{{latest-workflow-run}}')) {
+        const id = latestRun();
+        if (!id) throw new Error('{{latest-workflow-run}}: there is no workflow run');
+        if (args.args) args = { ...args, args: args.args.map(a => a === '{{latest-workflow-run}}' ? id : a) };
+        else args = args.map(a => a === '{{latest-workflow-run}}' ? id : a);
+      }
       const outFile = join(WORK, 'output.txt');
       const fd = openSync(outFile, 'w');
       const exec = spawnSync(join(dir, 'app'), args.args || args, { cwd: dir, input: args.stdin ?? '', stdio: ['pipe', fd, fd], env: vars, timeout: 600_000 });
@@ -294,32 +303,52 @@ async function checkApp(b, key, where) {
         started.push(rec);
         return rec;
       };
-      const server = startApp([]);
-      let up = false;
-      for (let i = 0; i < 100 && !up; i++) {
-        up = await new Promise(resolve => {
-          const socket = connect(run.serve.port, '127.0.0.1', () => { socket.destroy(); resolve(true); });
-          socket.on('error', () => resolve(false));
-        });
-        if (!up) await new Promise(r => setTimeout(r, 200));
-      }
-      if (!up) { started.forEach(s => s.proc.kill('SIGKILL')); failures.push(`${where}: the app did not start on port ${run.serve.port}:\n${server.log}`); return; }
-      const others = (run.serve.alongside || []).map(startApp);
+      const waitUp = async () => {
+        for (let i = 0; i < 100; i++) {
+          const up = await new Promise(resolve => {
+            const socket = connect(run.serve.port, '127.0.0.1', () => { socket.destroy(); resolve(true); });
+            socket.on('error', () => resolve(false));
+          });
+          if (up) return true;
+          await new Promise(r => setTimeout(r, 200));
+        }
+        return false;
+      };
+      // Ctrl-C to each process, workers first; '' when they all stopped with 0, else the problem.
+      const stopAll = async list => {
+        for (const rec of list) {
+          rec.proc.kill('SIGINT');
+          const code = await Promise.race([rec.exited, new Promise(r => setTimeout(() => r('timeout'), 25_000))]);
+          if (code === 'timeout') { started.forEach(s => s.proc.kill('SIGKILL')); return `./app ${rec.args.join(' ')} did not stop within 25 s of Ctrl-C`; }
+          if (code !== 0) return `./app ${rec.args.join(' ')} exited with ${code} after Ctrl-C:\n${rec.log}`;
+        }
+        return '';
+      };
+      let server = startApp([]);
+      if (!await waitUp()) { started.forEach(s => s.proc.kill('SIGKILL')); failures.push(`${where}: the app did not start on port ${run.serve.port}:\n${server.log}`); return; }
+      let others = (run.serve.alongside || []).map(startApp);
       if (others.length) await new Promise(r => setTimeout(r, 1000));
       const responses = [];
       for (const args of run.serve.requests || []) {
         if (!Array.isArray(args) && args.wait) { await new Promise(r => setTimeout(r, args.wait)); responses.push({ wait: args.wait }); continue; }
+        // { restart: true }: every process stops with Ctrl-C and starts again, as in a deploy.
+        if (!Array.isArray(args) && args.restart) {
+          const problem = await stopAll([...others, server]);
+          if (problem) { failures.push(`${where}: ${problem}`); return; }
+          responses.push({ restart: [...others, server].map(o => ({ args: o.args, log: clean(o.log) })) });
+          server = startApp([]);
+          if (!await waitUp()) { started.forEach(s => s.proc.kill('SIGKILL')); failures.push(`${where}: the app did not start again:\n${server.log}`); return; }
+          others = (run.serve.alongside || []).map(startApp);
+          if (others.length) await new Promise(r => setTimeout(r, 1000));
+          continue;
+        }
         const out = spawnSync('curl', args, { cwd: dir, encoding: 'utf8', timeout: 30_000 });
         const text = (out.stdout + out.stderr).replace(/\r/g, '').split('\n').filter(l => !/^date: /i.test(l)).join('\n').replace(/\s+$/, '');
         responses.push({ args, out: text });
       }
       // The workers stop first, then the server, each with Ctrl-C.
-      for (const rec of [...others, server]) {
-        rec.proc.kill('SIGINT');
-        const code = await Promise.race([rec.exited, new Promise(r => setTimeout(() => r('timeout'), 25_000))]);
-        if (code === 'timeout') { started.forEach(s => s.proc.kill('SIGKILL')); failures.push(`${where}: ./app ${rec.args.join(' ')} did not stop within 25 s of Ctrl-C`); return; }
-        if (code !== 0) { failures.push(`${where}: ./app ${rec.args.join(' ')} exited with ${code} after Ctrl-C:\n${rec.log}`); return; }
-      }
+      const problem = await stopAll([...others, server]);
+      if (problem) { failures.push(`${where}: ${problem}`); return; }
       result.serve = responses;
       const serverLog = clean(server.log);
       if (serverLog) result.log = serverLog;

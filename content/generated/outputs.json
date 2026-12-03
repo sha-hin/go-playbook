@@ -1925,5 +1925,205 @@
       }
     ],
     "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\ntime=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=\"select count(*) from \\\"properties\\\"\" duration_ms=12.851 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5\ntime=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=\"select count(*) from \\\"bookings\\\" where \\\"bookings\\\".\\\"status\\\" = $1\" duration_ms=13.183 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5\ntime=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=\"select count(*) from \\\"bookings\\\" where \\\"bookings\\\".\\\"status\\\" = $1\" duration_ms=13.297 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5\nGET     200  /api/stats  13.8ms\nStopping. Waiting up to 20s for the work in progress.\ntime=2026-12-03T21:31:22.763+02:00 level=DEBUG msg=\"command finished\" exit_code=0 duration_ms=215.591"
+  },
+  "eeae9f08f6e28a4c": {},
+  "c40aafb7cbb7bf78": {},
+  "9854fc41079472d6": {},
+  "4f76e2b7b82b6a37": {},
+  "0ef3ba34d53c9e75": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{}",
+          "http://127.0.0.1:8080/api/bookings/2/confirmation"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 46\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: faffc963c2d9eefdb0e88138b38bcafc\n\n{\"run\":\"01a23d67-be60-7024-8807-6aa8ba00c09c\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{}",
+          "http://127.0.0.1:8080/api/bookings/2/confirmation"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 46\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: faeb00d816230eb70723a964b597e150\n\n{\"run\":\"01a23d67-be60-7024-8807-6aa8ba00c09c\"}"
+      },
+      {
+        "wait": 3000
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"decision\":\"approved\"}",
+          "http://127.0.0.1:8080/api/bookings/2/decision"
+        ],
+        "out": "HTTP/1.1 204 No Content\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 4b75de8a2b9d05990f9ee75af261107e"
+      },
+      {
+        "wait": 4000
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"decision\":\"approved\"}",
+          "http://127.0.0.1:8080/api/bookings/2/decision"
+        ],
+        "out": "HTTP/1.1 409 Conflict\nContent-Length: 54\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: ef577eee6343bdf09dc64e4db4bd3859\n\n{\"message\":\"Booking 2 is not waiting for a decision.\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    202  /api/bookings/2/confirmation  16.5ms\nPOST    202  /api/bookings/2/confirmation  1.6ms\nPOST    204  /api/bookings/2/decision  7.5ms\nPOST    409  /api/bookings/2/decision  2.3ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\nlaravel.workflow.advance  23.5ms\nlaravel.workflow.advance  15.4ms"
+      }
+    ],
+    "after": [
+      {
+        "args": [
+          "workflow:show",
+          "01a23d67-be60-7024-8807-6aa8ba00c09c"
+        ],
+        "out": "Run       01a23d67-be60-7024-8807-6aa8ba00c09c\nWorkflow  workflows.ConfirmBooking\nStatus    completed\nQueue     database:default\nInput     {\"booking_id\":2,\"decide_within_seconds\":172800}\nStarted   2026-12-03 21:35:38\nFinished  2026-12-03 21:35:43\nOutput    \"confirmed\"\n\nKind  Name                       Status     Tries  Took   Error\nstep  tell the guest we asked    completed  1      9.2ms\nwait  bookings.2.decision        completed         3.03s\nstep  save the status            completed  1      1.5ms\nstep  tell the guest the answer  completed  1      1.3ms",
+        "exit": 0
+      }
+    ]
+  },
+  "cfab0249e518b7d1": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{}",
+          "http://127.0.0.1:8080/api/bookings/2/confirmation"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 46\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: d47fbb88d027ef20f4a91d123dcf1e25\n\n{\"run\":\"01a23d67-ecbf-7c4e-8b9a-7819c37cc39c\"}"
+      },
+      {
+        "wait": 3000
+      },
+      {
+        "restart": [
+          {
+            "args": [
+              "queue:work"
+            ],
+            "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\nlaravel.workflow.advance  12.1ms"
+          },
+          {
+            "args": [],
+            "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    202  /api/bookings/2/confirmation  11.6ms\nStopping. Waiting up to 20s for the work in progress."
+          }
+        ]
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"decision\":\"declined\"}",
+          "http://127.0.0.1:8080/api/bookings/2/decision"
+        ],
+        "out": "HTTP/1.1 204 No Content\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 72a54eccf91d02500430d0605759c62e"
+      },
+      {
+        "wait": 4000
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    204  /api/bookings/2/decision  33.6ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\nlaravel.workflow.advance  16.1ms"
+      }
+    ],
+    "after": [
+      {
+        "args": [
+          "workflow:show",
+          "01a23d67-ecbf-7c4e-8b9a-7819c37cc39c"
+        ],
+        "out": "Run       01a23d67-ecbf-7c4e-8b9a-7819c37cc39c\nWorkflow  workflows.ConfirmBooking\nStatus    completed\nQueue     database:default\nInput     {\"booking_id\":2,\"decide_within_seconds\":172800}\nStarted   2026-12-03 21:35:50\nFinished  2026-12-03 21:35:56\nOutput    \"declined\"\n\nKind  Name                       Status     Tries  Took   Error\nstep  tell the guest we asked    completed  1      2.0ms\nwait  bookings.2.decision        completed         4.24s\nstep  save the status            completed  1      1.4ms\nstep  tell the guest the answer  completed  1      1.5ms",
+        "exit": 0
+      }
+    ]
+  },
+  "ecc46e6865d07a0c": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{}",
+          "http://127.0.0.1:8080/api/bookings/2/confirmation"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 46\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: ba3f0a6e8648a6638f2de9b3888c40d5\n\n{\"run\":\"01a23d68-1f63-7d53-b2d0-9280027d7e64\"}"
+      },
+      {
+        "wait": 9000
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    202  /api/bookings/2/confirmation  12.0ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\nlaravel.workflow.advance  17.2ms\nlaravel.workflow.advance  14.4ms"
+      }
+    ],
+    "after": [
+      {
+        "args": [
+          "workflow:show",
+          "01a23d68-1f63-7d53-b2d0-9280027d7e64"
+        ],
+        "out": "Run       01a23d68-1f63-7d53-b2d0-9280027d7e64\nWorkflow  workflows.ConfirmBooking\nStatus    completed\nQueue     database:default\nInput     {\"booking_id\":2,\"decide_within_seconds\":3}\nStarted   2026-12-03 21:36:03\nFinished  2026-12-03 21:36:08\nOutput    \"declined\"\n\nKind  Name                       Status     Tries  Took   Error\nstep  tell the guest we asked    completed  1      1.8ms\nwait  bookings.2.decision        completed         3.03s\nstep  save the status            completed  1      1.9ms\nstep  tell the guest the answer  completed  1      1.2ms",
+        "exit": 0
+      }
+    ]
   }
 }
