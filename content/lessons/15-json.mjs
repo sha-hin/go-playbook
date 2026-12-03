@@ -337,6 +337,7 @@ func main() {
             ['', '`encoding/json` (v1)', '`encoding/json/v2`'],
             ['Member names when decoding', 'case-insensitive', 'exact, unless the tag says `case:ignore`'],
             ['A nil slice or map', '`null`', '`[]` or `{}`'],
+            ['The order of a map’s keys', 'sorted', 'no fixed order, unless you pass `json.Deterministic(true)`'],
             ['Invalid UTF-8 and duplicate member names', 'accepted', 'errors'],
             ['Unknown members', 'ignored; `Decoder.DisallowUnknownFields` to reject', 'ignored; `RejectUnknownMembers(true)` to reject'],
             ['`omitempty` on a number', 'omits `0`', 'never omits a number: use `omitzero`'],

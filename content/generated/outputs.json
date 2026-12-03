@@ -846,5 +846,546 @@
   "5bd8f0fbb967f5e1": {
     "output": "took 500ms\nGet \"http://127.0.0.1:8000/api/slow\": context deadline exceeded\nexit status 1",
     "exit": 1
+  },
+  "bed24728b5ea5258": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/health"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 3\nContent-Type: text/plain; charset=utf-8\n\nok"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "http://127.0.0.1:8080/api/health"
+        ],
+        "out": "HTTP/1.1 405 Method Not Allowed\nAllow: GET, HEAD\nContent-Type: text/plain; charset=utf-8\nX-Content-Type-Options: nosniff\nContent-Length: 19\n\nMethod Not Allowed"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/nothing"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Type: text/plain; charset=utf-8\nX-Content-Type-Options: nosniff\nContent-Length: 19\n\n404 page not found"
+      }
+    ],
+    "log": "2026/12/03 19:02:06 INFO listening addr=:8080"
+  },
+  "fc51f217a3dc167e": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 65\n\n{\"data\":{\"id\":5522,\"guest\":\"Omar\",\"nights\":7,\"status\":\"pending\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/9999"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Type: application/json\nContent-Length: 29\n\n{\"message\":\"No booking 9999\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/abc"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Type: application/json\nContent-Length: 23\n\n{\"message\":\"Not Found\"}"
+      }
+    ],
+    "log": "2026/12/03 19:02:07 INFO listening addr=:8080"
+  },
+  "6ccc93d4a2059917": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings?status=pending"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 124\n\n{\"data\":[{\"id\":5522,\"guest\":\"Omar\",\"nights\":7,\"status\":\"pending\"},{\"id\":5523,\"guest\":\"Sara\",\"nights\":2,\"status\":\"pending\"}]}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings?status=cancelled"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 11\n\n{\"data\":[]}"
+      }
+    ],
+    "log": "2026/12/03 19:02:08 INFO listening addr=:8080"
+  },
+  "cf8f308e3302cbea": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\": \"Astrid\", \"nights\": 3}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 201 Created\nContent-Type: application/json\nContent-Length: 49\n\n{\"data\":{\"guest\":\"Astrid\",\"nights\":3,\"email\":\"\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\": \"Astrid\", \"nights\": 3",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 400 Bad Request\nContent-Type: application/json\nContent-Length: 90\n\n{\"message\":\"The request body is not valid JSON: jsontext: unexpected EOF after offset 31\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-d",
+          "guest=Astrid",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 415 Unsupported Media Type\nContent-Type: application/json\nContent-Length: 44\n\n{\"message\":\"The request body must be JSON.\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "@big.json",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 413 Request Entity Too Large\nContent-Type: application/json\nContent-Length: 44\nConnection: close\n\n{\"message\":\"The request body is too large.\"}"
+      }
+    ],
+    "log": "2026/12/03 19:03:22 INFO listening addr=:8080"
+  },
+  "323cc7c70b0139b5": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\": \"Jørgen\", \"nights\": 3, \"email\": \"jorgen@example.com\"}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 201 Created\nContent-Type: application/json\nLocation: /api/bookings/5524\nContent-Length: 49\n\n{\"data\":{\"guest\":\"Jørgen\",\"id\":5524,\"nights\":3}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"nights\": 0, \"email\": \"not-an-email\"}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 422 Unprocessable Entity\nContent-Type: application/json\nContent-Length: 209\n\n{\"errors\":{\"email\":[\"The email field must be a valid email address.\"],\"guest\":[\"The guest field is required.\"],\"nights\":[\"The nights field must be between 1 and 28.\"]},\"message\":\"The guest field is required.\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\": \"  \", \"email\": \"a@b\"}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 422 Unprocessable Entity\nContent-Type: application/json\nContent-Length: 196\n\n{\"errors\":{\"email\":[\"The email field must be a valid email address.\"],\"guest\":[\"The guest field is required.\"],\"nights\":[\"The nights field is required.\"]},\"message\":\"The guest field is required.\"}"
+      }
+    ],
+    "log": "2026/12/03 19:03:23 INFO listening addr=:8080"
+  },
+  "c0fc66d856518bf4": {},
+  "677d061b57161466": {},
+  "3aef0ce975f60492": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/2"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 83\n\n{\"data\":{\"id\":2,\"guest\":\"Omar\",\"nights\":7,\"total_cents\":105070,\"status\":\"pending\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/99"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Type: application/json\nContent-Length: 23\n\n{\"message\":\"Not Found\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\": \"Sara\", \"nights\": 2}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 201 Created\nContent-Type: application/json\nLocation: /api/bookings/3\nContent-Length: 82\n\n{\"data\":{\"id\":3,\"guest\":\"Sara\",\"nights\":2,\"total_cents\":25900,\"status\":\"pending\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\": \"\", \"nights\": 40}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 422 Unprocessable Entity\nContent-Type: application/json\nContent-Length: 110\n\n{\"message\":\"The given data was invalid.\",\"errors\":{\"booking\":[\"A booking needs a guest and 1 to 28 nights.\"]}}"
+      }
+    ],
+    "log": "time=2026-12-03T19:04:28.796+02:00 level=INFO msg=listening addr=:8080"
+  },
+  "733feec786dca47a": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/1"
+        ],
+        "out": "HTTP/1.1 500 Internal Server Error\nContent-Type: application/json\nContent-Length: 26\n\n{\"message\":\"Server Error\"}"
+      }
+    ],
+    "log": "time=2026-12-03T19:04:30.964+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:04:31.168+02:00 level=ERROR msg=\"request failed\" method=GET path=/api/bookings/1 err=\"reading booking 1: ERROR: relation \\\"bookings\\\" does not exist (SQLSTATE 42P01)\""
+  },
+  "57be757510c4f9d2": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/health"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 3\nContent-Type: text/plain; charset=utf-8\n\nok"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 36\n\n{\"data\":{\"id\":5522,\"guest\":\"Omar\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/nothing"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Type: text/plain; charset=utf-8\nX-Content-Type-Options: nosniff\nContent-Length: 19\n\n404 page not found"
+      }
+    ],
+    "log": "time=2026-12-03T19:05:49.185+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:05:49.195+02:00 level=INFO msg=request method=GET path=/api/health status=200 ms=0\ntime=2026-12-03T19:05:49.204+02:00 level=INFO msg=request method=GET path=/api/bookings/5522 status=200 ms=0\ntime=2026-12-03T19:05:49.212+02:00 level=INFO msg=request method=GET path=/api/nothing status=404 ms=0"
+  },
+  "a79bea67bdc19b64": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/health"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 3\nContent-Type: text/plain; charset=utf-8\n\nok"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 401 Unauthorized\nContent-Type: application/json\nContent-Length: 31\n\n{\"message\":\"Unauthenticated.\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 36\n\n{\"data\":{\"id\":5522,\"guest\":\"Omar\"}}"
+      }
+    ],
+    "log": "time=2026-12-03T19:05:50.148+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:05:50.355+02:00 level=INFO msg=request method=GET path=/api/health status=200 ms=0\ntime=2026-12-03T19:05:50.363+02:00 level=INFO msg=request method=GET path=/api/bookings/5522 status=401 ms=0\ntime=2026-12-03T19:05:50.372+02:00 level=INFO msg=request method=GET path=/api/bookings/5522 status=200 ms=0"
+  },
+  "9f323f9da8582800": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "http://127.0.0.1:8080/api/report"
+        ],
+        "out": "HTTP/1.1 503 Service Unavailable\nContent-Length: 39\nContent-Type: text/plain; charset=utf-8\n\n{\"message\":\"The report took too long.\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/broken"
+        ],
+        "out": "HTTP/1.1 500 Internal Server Error\nContent-Type: application/json\nContent-Length: 27\n\n{\"message\":\"Server Error\"}"
+      }
+    ],
+    "log": "time=2026-12-03T19:05:51.308+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:05:52.521+02:00 level=INFO msg=request method=GET path=/api/report status=503 ms=1000\ntime=2026-12-03T19:05:52.530+02:00 level=ERROR msg=panic method=GET path=/api/broken panic=\"runtime error: index out of range [3] with length 3\"\ntime=2026-12-03T19:05:52.530+02:00 level=INFO msg=request method=GET path=/api/broken status=500 ms=0"
+  },
+  "71bbf263239d6c90": {},
+  "f08a29b147b8384c": {
+    "test": "=== RUN   TestRoutes\n=== RUN   TestRoutes/health_is_public\n=== RUN   TestRoutes/a_booking_needs_the_key\n=== RUN   TestRoutes/a_wrong_key\n=== RUN   TestRoutes/the_right_key\n=== RUN   TestRoutes/a_POST_is_not_allowed\n--- PASS: TestRoutes (0.00s)\n    --- PASS: TestRoutes/health_is_public (0.00s)\n    --- PASS: TestRoutes/a_booking_needs_the_key (0.00s)\n    --- PASS: TestRoutes/a_wrong_key (0.00s)\n    --- PASS: TestRoutes/the_right_key (0.00s)\n    --- PASS: TestRoutes/a_POST_is_not_allowed (0.00s)\nPASS\nok  \tservice\t0.004s",
+    "exit": 0
+  },
+  "5b70e60f4d5b40fe": {},
+  "e506d984e43ac2f3": {
+    "test": "=== RUN   TestFetchBooking\n--- PASS: TestFetchBooking (0.00s)\nPASS\nok  \tservice\t0.006s",
+    "exit": 0
+  },
+  "9c74c8b220cbc320": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/health"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 3\nContent-Type: text/plain; charset=utf-8\n\nok"
+      }
+    ],
+    "log": "time=2026-12-03T19:07:18.447+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:07:18.661+02:00 level=INFO msg=\"shutting down\"\ntime=2026-12-03T19:07:18.661+02:00 level=INFO msg=\"stopped cleanly\""
+  },
+  "ffd19f688e05105c": {},
+  "310de6437b216fee": {},
+  "27380da82ff9ab80": {},
+  "ec403dab96925520": {},
+  "3b7dfca83e3e3565": {},
+  "cb26023e524c7213": {},
+  "0804c0ce5bf5b501": {
+    "test": "=== RUN   TestValidate\n=== RUN   TestValidate/no_reference\n=== RUN   TestValidate/a_long_reference\n=== RUN   TestValidate/no_ids\n=== RUN   TestValidate/a_zero_id\n--- PASS: TestValidate (0.00s)\n    --- PASS: TestValidate/no_reference (0.00s)\n    --- PASS: TestValidate/a_long_reference (0.00s)\n    --- PASS: TestValidate/no_ids (0.00s)\n    --- PASS: TestValidate/a_zero_id (0.00s)\n=== RUN   TestAverageTenths\n--- PASS: TestAverageTenths (0.00s)\nPASS\nok  \tgithub.com/you/analysis-service\t0.004s",
+    "exit": 0
+  },
+  "39fb0cf12d019791": {},
+  "2cf7ac905dae0359": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-7f3a\", \"evaluation_ids\": [1043, 1042, 1042, 1044, 9999]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Type: application/json\nLocation: /api/batches/1\nContent-Length: 116\n\n{\"id\":1,\"reference\":\"dashboard-7f3a\",\"status\":\"queued\",\"total\":4,\"analysed\":0,\"failed\":0,\"error\":null,\"failures\":[]}"
+      },
+      {
+        "wait": 600
+      },
+      {
+        "args": [
+          "-s",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "http://127.0.0.1:8080/api/batches/1"
+        ],
+        "out": "{\"id\":1,\"reference\":\"dashboard-7f3a\",\"status\":\"done\",\"total\":4,\"analysed\":2,\"failed\":2,\"error\":null,\"failures\":[{\"evaluation_id\":1044,\"reason\":\"no answers\",\"retryable\":false},{\"evaluation_id\":9999,\"reason\":\"no such evaluation\",\"retryable\":false}]}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-7f3a\", \"evaluation_ids\": [1042, 1043, 1044, 9999]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 247\n\n{\"id\":1,\"reference\":\"dashboard-7f3a\",\"status\":\"done\",\"total\":4,\"analysed\":2,\"failed\":2,\"error\":null,\"failures\":[{\"evaluation_id\":1044,\"reason\":\"no answers\",\"retryable\":false},{\"evaluation_id\":9999,\"reason\":\"no such evaluation\",\"retryable\":false}]}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-7f3a\", \"evaluation_ids\": [1045]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 409 Conflict\nContent-Type: application/json\nContent-Length: 67\n\n{\"message\":\"The reference was already used for other evaluations.\"}"
+      }
+    ],
+    "log": "time=2026-12-03T19:11:11.758+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:11:11.960+02:00 level=INFO msg=request method=POST path=/api/batches status=202 ms=3\ntime=2026-12-03T19:11:12.079+02:00 level=INFO msg=\"batch done\" batch=1 analysed=2 failed=2\ntime=2026-12-03T19:11:12.572+02:00 level=INFO msg=request method=GET path=/api/batches/1 status=200 ms=1\ntime=2026-12-03T19:11:12.583+02:00 level=INFO msg=request method=POST path=/api/batches status=200 ms=1\ntime=2026-12-03T19:11:12.593+02:00 level=INFO msg=request method=POST path=/api/batches status=409 ms=1\ntime=2026-12-03T19:11:12.595+02:00 level=INFO msg=\"shutting down\"\ntime=2026-12-03T19:11:12.595+02:00 level=INFO msg=\"stopped cleanly\""
+  },
+  "35ed667d71f7b949": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-8c01\", \"evaluation_ids\": [1042]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 401 Unauthorized\nContent-Type: application/json\nContent-Length: 30\n\n{\"message\":\"Unauthenticated.\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"\", \"evaluation_ids\": [1042, 0]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 422 Unprocessable Entity\nContent-Type: application/json\nContent-Length: 167\n\n{\"message\":\"The reference field is required.\",\"errors\":{\"evaluation_ids\":[\"Every evaluation id must be at least 1.\"],\"reference\":[\"The reference field is required.\"]}}"
+      },
+      {
+        "args": [
+          "-s",
+          "http://127.0.0.1:8080/api/health"
+        ],
+        "out": "{\"status\":\"ok\"}"
+      }
+    ],
+    "log": "time=2026-12-03T19:11:14.274+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:11:14.475+02:00 level=INFO msg=request method=POST path=/api/batches status=401 ms=0\ntime=2026-12-03T19:11:14.485+02:00 level=INFO msg=request method=POST path=/api/batches status=422 ms=0\ntime=2026-12-03T19:11:14.494+02:00 level=INFO msg=request method=GET path=/api/health status=200 ms=0\ntime=2026-12-03T19:11:14.495+02:00 level=INFO msg=\"shutting down\"\ntime=2026-12-03T19:11:14.495+02:00 level=INFO msg=\"stopped cleanly\""
+  },
+  "6fb7dcd4ba7c854e": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-9d22\", \"evaluation_ids\": [1042, 1045]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Type: application/json\nLocation: /api/batches/1\nContent-Length: 116\n\n{\"id\":1,\"reference\":\"dashboard-9d22\",\"status\":\"queued\",\"total\":2,\"analysed\":0,\"failed\":0,\"error\":null,\"failures\":[]}"
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "args": [
+          "-s",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "http://127.0.0.1:8080/api/batches/1"
+        ],
+        "out": "{\"id\":1,\"reference\":\"dashboard-9d22\",\"status\":\"failed\",\"total\":2,\"analysed\":0,\"failed\":0,\"error\":\"the analysis API is unavailable: analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\",\"failures\":[]}"
+      }
+    ],
+    "log": "time=2026-12-03T19:11:16.474+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:11:16.675+02:00 level=INFO msg=request method=POST path=/api/batches status=202 ms=4\ntime=2026-12-03T19:11:16.679+02:00 level=WARN msg=retrying evaluation_id=1042 attempt=1 reason=\"analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\ntime=2026-12-03T19:11:16.679+02:00 level=WARN msg=retrying evaluation_id=1045 attempt=1 reason=\"analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\ntime=2026-12-03T19:11:16.880+02:00 level=WARN msg=retrying evaluation_id=1045 attempt=2 reason=\"analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\ntime=2026-12-03T19:11:16.880+02:00 level=WARN msg=retrying evaluation_id=1042 attempt=2 reason=\"analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\ntime=2026-12-03T19:11:17.281+02:00 level=WARN msg=\"batch failed\" batch=1 reason=\"the analysis API is unavailable: analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\ntime=2026-12-03T19:11:18.187+02:00 level=INFO msg=request method=GET path=/api/batches/1 status=200 ms=1\ntime=2026-12-03T19:11:18.188+02:00 level=INFO msg=\"shutting down\"\ntime=2026-12-03T19:11:18.188+02:00 level=INFO msg=\"stopped cleanly\""
+  },
+  "794a9e3a76f63935": {
+    "serve": [
+      {
+        "wait": 600
+      },
+      {
+        "args": [
+          "-s",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "http://127.0.0.1:8080/api/batches/7"
+        ],
+        "out": "{\"id\":7,\"reference\":\"nightly-2026-12-02\",\"status\":\"done\",\"total\":3,\"analysed\":3,\"failed\":0,\"error\":null,\"failures\":[]}"
+      }
+    ],
+    "log": "time=2026-12-03T19:11:19.782+02:00 level=INFO msg=\"resuming batch\" batch=7\ntime=2026-12-03T19:11:19.782+02:00 level=INFO msg=listening addr=:8080\ntime=2026-12-03T19:11:19.891+02:00 level=INFO msg=\"batch done\" batch=7 analysed=3 failed=0\ntime=2026-12-03T19:11:20.586+02:00 level=INFO msg=request method=GET path=/api/batches/7 status=200 ms=1\ntime=2026-12-03T19:11:20.587+02:00 level=INFO msg=\"shutting down\"\ntime=2026-12-03T19:11:20.587+02:00 level=INFO msg=\"stopped cleanly\""
+  },
+  "39208f19b5793e88": {
+    "output": "time=2026-12-03T19:11:22.113+02:00 level=ERROR msg=\"service stopped\" err=\"SERVICE_API_KEY must be at least 20 characters\"",
+    "exit": 1
+  },
+  "f4a5d461b4564544": {
+    "test": "=== RUN   TestABatchIsAnalysedAndSaved\n--- PASS: TestABatchIsAnalysedAndSaved (0.03s)\n=== RUN   TestARetryDoesNotStartASecondBatch\n--- PASS: TestARetryDoesNotStartASecondBatch (0.04s)\n=== RUN   TestTheAPIBeingDownSavesNothing\n--- PASS: TestTheAPIBeingDownSavesNothing (0.64s)\n=== RUN   TestAnUnfinishedBatchIsResumed\n--- PASS: TestAnUnfinishedBatchIsResumed (0.04s)\n=== RUN   TestEveryBatchRouteNeedsTheKey\n--- PASS: TestEveryBatchRouteNeedsTheKey (0.03s)\nPASS\nok  \tgithub.com/you/analysis-service\t0.785s",
+    "exit": 0
+  },
+  "011f0732aa6045f0": {
+    "test": "--- FAIL: TestARetryDoesNotStartASecondBatch (0.05s)\n    integration_test.go:115: codes = 202, 202, 202; want 202, 200, 409\nFAIL\nexit status 1\nFAIL\tgithub.com/you/analysis-service\t0.054s",
+    "exit": 1
+  },
+  "1f0677a5f1ec7c88": {
+    "test": "--- FAIL: TestTheAPIBeingDownSavesNothing (0.64s)\n    integration_test.go:131: GET = {\"id\":1,\"reference\":\"r1\",\"status\":\"done\",\"total\":2,\"analysed\":0,\"failed\":2,\"error\":null,\"failures\":[{\"evaluation_id\":1042,\"reason\":\"analysis API answered 503 Service Unavailable\",\"retryable\":true},{\"evaluation_id\":1045,\"reason\":\"analysis API answered 503 Service Unavailable\",\"retryable\":true}]}, want a failed batch\nFAIL\nexit status 1\nFAIL\tgithub.com/you/analysis-service\t0.648s",
+    "exit": 1
   }
 }

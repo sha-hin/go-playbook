@@ -30,4 +30,11 @@ export default {
   26: ['Use errgroup for tasks that can fail; `WithContext` stops the others, `SetLimit` protects the service you call.', 'A failure that must not stop the batch is recorded in its slot, not returned.', 'Run tests with `-race` in CI, always.'],
   27: ['A worker’s contract is its exit codes: 0 done, 3 partly done, 2 do not retry, 1 retry later.', 'Results on stdout, logs on stderr, and nothing saved unless the whole batch can be.'],
   28: ['A `ctx` parameter that is never passed on is a deadline nobody enforces.'],
+  29: ['Routes are `METHOD /path/{id}` patterns on an `http.ServeMux`; the mux answers 404 and 405 for you.', 'Set headers before `WriteHeader`, and convert every path value yourself.'],
+  30: ['Check the `Content-Type` and wrap the body in `http.MaxBytesReader` before decoding.', '400 for a body that is not JSON, 413 too large, 415 wrong type, 422 wrong values, in Laravel’s shape.', 'Encode responses with `json.Deterministic(true)` when maps are in them.'],
+  31: ['Dependencies live on a `server` struct built in `main`; handlers are its methods.', 'Handlers return errors, and one function maps them to statuses; a 500 logs the cause and tells the client nothing.', 'Every query in a handler takes `r.Context()`.'],
+  32: ['Middleware is `func(next http.Handler) http.Handler`; logging goes outermost, panic recovery inside it.', 'Compare secrets with `subtle.ConstantTimeCompare`, and refuse to start without one.'],
+  33: ['Test handlers with `httptest.NewRecorder`, clients with `httptest.NewServer`.', 'A production server has timeouts and stops with `Shutdown` on SIGTERM, inside the platform’s grace period.'],
+  34: ['Answer long work with 202 and an id; a client reference plus a unique index makes a retried POST safe.', 'Background work uses its own context, lives in the database, and is resumed at startup.'],
+  35: ['Integration tests run the real routes against a fresh database, and wait on the work, never on a timer.'],
 };

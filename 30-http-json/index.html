@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>JSON in and out, with validation: Go for PHP developers, week 5 day 2 | Go Playbook</title>
+<meta name="description" content="Week 5, Day 2 of Go for PHP developers: decode JSON request bodies with a size limit and a Content-Type check, answer 400, 413 and 415 correctly, and validate like a Form Request with a Laravel-shaped 422 response.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/30-http-json/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="JSON in and out, with validation: Go for PHP developers, week 5 day 2 | Go Playbook">
+<meta property="og:description" content="Week 5, Day 2 of Go for PHP developers: decode JSON request bodies with a size limit and a Content-Type check, answer 400, 413 and 415 correctly, and validate like a Form Request with a Laravel-shaped 422 response.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/30-http-json/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="JSON in and out, with validation: Go for PHP developers, week 5 day 2 | Go Playbook">
+<meta name="twitter:description" content="Week 5, Day 2 of Go for PHP developers: decode JSON request bodies with a size limit and a Content-Type check, answer 400, 413 and 415 correctly, and validate like a Form Request with a Laravel-shaped 422 response.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 5, Day 2: JSON in and out, with validation","description":"Week 5, Day 2 of Go for PHP developers: decode JSON request bodies with a size limit and a Content-Type check, answer 400, 413 and 415 correctly, and validate like a Form Request with a Laravel-shaped 422 response.","url":"https://sha-hin.github.io/go-playbook/30-http-json/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/30-http-json/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["json.Decoder","validation","422","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 5, Day 2: JSON in and out, with validation","item":"https://sha-hin.github.io/go-playbook/30-http-json/"}]}]}</script>
+</head>
+<body data-page="30-http-json" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 5 · HTTP services with net/http › Day 2 · lesson 30 of 42 · 20 min reading + 60–75 min practice</p>
+<h1>JSON in and out, with validation</h1>
+<p class="subtitle">Decode request bodies into structs, validate them like a Form Request, and answer 422.</p>
+<p class="tags"><span class="ptag">json.Decoder</span><span class="ptag">validation</span><span class="ptag">422</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#reading-the-body">Reading the body</a></li><li><a href="#validating">Validating</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>In Laravel a Form Request validates the body before the controller runs, and a failure becomes a 422 with <code>message</code> and <code>errors</code> without a line of yours. In Go the handler reads the body, decodes it, checks it and answers each failure itself.</p><p>That is three kinds of failure, and they get different statuses: the body is not JSON at all (415 or 400), it is too large (413), or it is JSON with wrong values (422). Today builds a <code>POST /api/bookings</code> that answers all of them the way a Laravel client expects.</p></section>
+<section id="reading-the-body"><h2>Reading the body</h2><div class="blocks"><div class="block"><h3>1. Decode, with a limit and a type check</h3><p><code>r.Body</code> is an <code>io.Reader</code> (<a href="../15-json/">the JSON lesson</a> decoded readers). Two checks come first. The <code>Content-Type</code> header must say JSON, or the answer is <b>415 Unsupported Media Type</b>. And <code>http.MaxBytesReader</code> wraps the body so that reading more than <code>maxBodyBytes</code> fails: without it, one client can send a gigabyte and fill the server’s memory.</p><p><code>decodeJSON</code> answers the request itself when something is wrong and returns <code>false</code>, so each handler is two lines: decode or return.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;encoding/json/v2&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+	<span class="s">&quot;net/http&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+)
+
+<span class="c">// StoreBooking is the body of POST /api/bookings. Pointers tell a missing field from a zero one.</span>
+<span class="k">type</span> <span class="t">StoreBooking</span> <span class="k">struct</span> {
+	Guest  *<span class="k">string</span> <span class="s">`json:&quot;guest&quot;`</span>
+	Nights *<span class="k">int</span>    <span class="s">`json:&quot;nights&quot;`</span>
+	Email  <span class="k">string</span>  <span class="s">`json:&quot;email&quot;`</span>
+}
+
+<span class="c">// writeJSON sends v as a JSON response with the given status.</span>
+<span class="k">func</span> <span class="f">writeJSON</span>(w http.ResponseWriter, status <span class="k">int</span>, v <span class="k">any</span>) {
+	w.<span class="f">Header</span>().<span class="f">Set</span>(<span class="s">&quot;Content-Type&quot;</span>, <span class="s">&quot;application/json&quot;</span>)
+	w.<span class="f">WriteHeader</span>(status)
+	<span class="k">if</span> err := json.<span class="f">MarshalWrite</span>(w, v, json.<span class="f">Deterministic</span>(<span class="k">true</span>)); err != <span class="k">nil</span> {
+		slog.<span class="f">Error</span>(<span class="s">&quot;writing the response&quot;</span>, <span class="s">&quot;err&quot;</span>, err)
+	}
+}
+
+<span class="c">// maxBodyBytes is the largest request body accepted: a booking is a few hundred bytes.</span>
+<span class="k">const</span> maxBodyBytes = <span class="n">64</span> * <span class="n">1024</span>
+
+<span class="c">// decodeJSON reads the request body into dst. On failure it has already answered the request, and</span>
+<span class="c">// returns false.</span>
+<span class="k">func</span> <span class="f">decodeJSON</span>(w http.ResponseWriter, r *http.Request, dst <span class="k">any</span>) <span class="k">bool</span> {
+	<span class="k">if</span> mediaType := r.Header.<span class="f">Get</span>(<span class="s">&quot;Content-Type&quot;</span>); !strings.<span class="f">HasPrefix</span>(mediaType, <span class="s">&quot;application/json&quot;</span>) {
+		<span class="f">writeJSON</span>(w, http.StatusUnsupportedMediaType, <span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;message&quot;</span>: <span class="s">&quot;The request body must be JSON.&quot;</span>})
+		<span class="k">return</span> <span class="k">false</span>
+	}
+	body := http.<span class="f">MaxBytesReader</span>(w, r.Body, maxBodyBytes)
+	<span class="k">if</span> err := json.<span class="f">UnmarshalRead</span>(body, dst); err != <span class="k">nil</span> {
+		<span class="k">var</span> tooLarge *http.MaxBytesError
+		<span class="k">if</span> errors.<span class="f">As</span>(err, &amp;tooLarge) {
+			<span class="f">writeJSON</span>(w, http.StatusRequestEntityTooLarge, <span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;message&quot;</span>: <span class="s">&quot;The request body is too large.&quot;</span>})
+			<span class="k">return</span> <span class="k">false</span>
+		}
+		<span class="f">writeJSON</span>(w, http.StatusBadRequest, <span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;message&quot;</span>: <span class="s">&quot;The request body is not valid JSON: &quot;</span> + err.<span class="f">Error</span>()})
+		<span class="k">return</span> <span class="k">false</span>
+	}
+	<span class="k">return</span> <span class="k">true</span>
+}
+
+<span class="k">func</span> <span class="f">storeBooking</span>(w http.ResponseWriter, r *http.Request) {
+	<span class="k">var</span> req <span class="t">StoreBooking</span>
+	<span class="k">if</span> !<span class="f">decodeJSON</span>(w, r, &amp;req) {
+		<span class="k">return</span>
+	}
+	<span class="f">writeJSON</span>(w, http.StatusCreated, <span class="k">map</span>[<span class="k">string</span>]<span class="k">any</span>{<span class="s">&quot;data&quot;</span>: req})
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	mux := http.<span class="f">NewServeMux</span>()
+	mux.<span class="f">HandleFunc</span>(<span class="s">&quot;POST /api/bookings&quot;</span>, storeBooking)
+
+	slog.<span class="f">Info</span>(<span class="s">&quot;listening&quot;</span>, <span class="s">&quot;addr&quot;</span>, <span class="s">&quot;:8080&quot;</span>)
+	<span class="k">if</span> err := http.<span class="f">ListenAndServe</span>(<span class="s">&quot;:8080&quot;</span>, mux); err != <span class="k">nil</span> {
+		slog.<span class="f">Error</span>(<span class="s">&quot;server stopped&quot;</span>, <span class="s">&quot;err&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre>
+</div><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;guest&quot;: &quot;Astrid&quot;, &quot;nights&quot;: 3}' http://127.0.0.1:8080/api/bookings</span><pre><code><span class="g">HTTP/1.1 201 Created</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 49
+
+{<span class="s">&quot;data&quot;</span>:{<span class="s">&quot;guest&quot;</span>:<span class="s">&quot;Astrid&quot;</span>,<span class="s">&quot;nights&quot;</span>:3,<span class="s">&quot;email&quot;</span>:<span class="s">&quot;&quot;</span>}}</code></pre></div><div class="output failed"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;guest&quot;: &quot;Astrid&quot;, &quot;nights&quot;: 3' http://127.0.0.1:8080/api/bookings</span><pre><code><span class="e">HTTP/1.1 400 Bad Request</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 90
+
+{<span class="s">&quot;message&quot;</span>:<span class="s">&quot;The request body is not valid JSON: jsontext: unexpected EOF after offset 31&quot;</span>}</code></pre></div><div class="output failed"><span>$ curl -s -i -X POST -d guest=Astrid http://127.0.0.1:8080/api/bookings</span><pre><code><span class="e">HTTP/1.1 415 Unsupported Media Type</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 44
+
+{<span class="s">&quot;message&quot;</span>:<span class="s">&quot;The request body must be JSON.&quot;</span>}</code></pre></div><div class="output failed"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d @big.json http://127.0.0.1:8080/api/bookings</span><pre><code><span class="e">HTTP/1.1 413 Request Entity Too Large</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 44
+<span class="t">Connection</span>: close
+
+{<span class="s">&quot;message&quot;</span>:<span class="s">&quot;The request body is too large.&quot;</span>}</code></pre></div><div class="output"><span>the server’s log (stderr), after Ctrl-C</span><pre><code>2026/12/03 19:03:22 INFO listening addr=:8080</code></pre></div><p>Four requests: a good one, a JSON body cut off (400, with the decoder’s reason), a form-encoded body (415), and <code>big.json</code>, a body with a 70 KB guest name (413; <code>-d @file</code> makes curl send a file). <code>*http.MaxBytesError</code> is the error type the reader returns past the limit, found with <code>errors.As</code> (<a href="../10-error-wrapping/">the error-wrapping lesson</a>).</p><p>The response echoes the decoded struct: <code>guest</code> and <code>nights</code> came out of their pointers, and <code>email</code>, not sent, is <code>&quot;&quot;</code>. That is the place to validate.</p></div></div></section>
+<section id="validating"><h2>Validating</h2><div class="blocks"><div class="block"><h3>2. Rules, and a 422 like Laravel’s</h3><p><code>validate</code> checks each field and collects messages in a <code>validationErrors</code>, a named map type with an <code>add</code> method (<a href="../08-pointers-methods/">the methods lesson</a>). The pointer fields tell “not sent” (<code>nil</code>) from “sent as 0”, so <code>nights: 0</code> gets the range message, not the required one. The messages are Laravel’s own wording, so the frontend shows the same text it already shows for PHP endpoints.</p><p><code>utf8.RuneCountInString</code> counts characters, not bytes: <code>len</code> of “Jørgen” is 7, its rune count is 6, and Laravel’s <code>max:255</code> counts characters. <code>mail.ParseAddress</code> checks an address the way mail software reads it.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;encoding/json/v2&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+	<span class="s">&quot;net/http&quot;</span>
+	<span class="s">&quot;net/mail&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+	<span class="s">&quot;unicode/utf8&quot;</span>
+)
+
+<span class="c">// StoreBooking is the body of POST /api/bookings. Pointers tell a missing field from a zero one.</span>
+<span class="k">type</span> <span class="t">StoreBooking</span> <span class="k">struct</span> {
+	Guest  *<span class="k">string</span> <span class="s">`json:&quot;guest&quot;`</span>
+	Nights *<span class="k">int</span>    <span class="s">`json:&quot;nights&quot;`</span>
+	Email  <span class="k">string</span>  <span class="s">`json:&quot;email&quot;`</span>
+}
+
+<span class="c">// writeJSON sends v as a JSON response with the given status.</span>
+<span class="k">func</span> <span class="f">writeJSON</span>(w http.ResponseWriter, status <span class="k">int</span>, v <span class="k">any</span>) {
+	w.<span class="f">Header</span>().<span class="f">Set</span>(<span class="s">&quot;Content-Type&quot;</span>, <span class="s">&quot;application/json&quot;</span>)
+	w.<span class="f">WriteHeader</span>(status)
+	<span class="k">if</span> err := json.<span class="f">MarshalWrite</span>(w, v, json.<span class="f">Deterministic</span>(<span class="k">true</span>)); err != <span class="k">nil</span> {
+		slog.<span class="f">Error</span>(<span class="s">&quot;writing the response&quot;</span>, <span class="s">&quot;err&quot;</span>, err)
+	}
+}
+
+<span class="c">// maxBodyBytes is the largest request body accepted: a booking is a few hundred bytes.</span>
+<span class="k">const</span> maxBodyBytes = <span class="n">64</span> * <span class="n">1024</span>
+
+<span class="c">// decodeJSON reads the request body into dst. On failure it has already answered the request, and</span>
+<span class="c">// returns false.</span>
+<span class="k">func</span> <span class="f">decodeJSON</span>(w http.ResponseWriter, r *http.Request, dst <span class="k">any</span>) <span class="k">bool</span> {
+	<span class="k">if</span> mediaType := r.Header.<span class="f">Get</span>(<span class="s">&quot;Content-Type&quot;</span>); !strings.<span class="f">HasPrefix</span>(mediaType, <span class="s">&quot;application/json&quot;</span>) {
+		<span class="f">writeJSON</span>(w, http.StatusUnsupportedMediaType, <span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;message&quot;</span>: <span class="s">&quot;The request body must be JSON.&quot;</span>})
+		<span class="k">return</span> <span class="k">false</span>
+	}
+	body := http.<span class="f">MaxBytesReader</span>(w, r.Body, maxBodyBytes)
+	<span class="k">if</span> err := json.<span class="f">UnmarshalRead</span>(body, dst); err != <span class="k">nil</span> {
+		<span class="k">var</span> tooLarge *http.MaxBytesError
+		<span class="k">if</span> errors.<span class="f">As</span>(err, &amp;tooLarge) {
+			<span class="f">writeJSON</span>(w, http.StatusRequestEntityTooLarge, <span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;message&quot;</span>: <span class="s">&quot;The request body is too large.&quot;</span>})
+			<span class="k">return</span> <span class="k">false</span>
+		}
+		<span class="f">writeJSON</span>(w, http.StatusBadRequest, <span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;message&quot;</span>: <span class="s">&quot;The request body is not valid JSON: &quot;</span> + err.<span class="f">Error</span>()})
+		<span class="k">return</span> <span class="k">false</span>
+	}
+	<span class="k">return</span> <span class="k">true</span>
+}
+
+<span class="c">// validationErrors is Laravel's shape: each field with its messages.</span>
+<span class="k">type</span> validationErrors <span class="k">map</span>[<span class="k">string</span>][]<span class="k">string</span>
+
+<span class="k">func</span> (v validationErrors) <span class="f">add</span>(field, message <span class="k">string</span>) {
+	v[field] = <span class="f">append</span>(v[field], message)
+}
+
+<span class="c">// validate checks a StoreBooking the way a Form Request's rules() would.</span>
+<span class="k">func</span> <span class="f">validate</span>(req <span class="t">StoreBooking</span>) validationErrors {
+	errs := validationErrors{}
+	<span class="k">switch</span> {
+	<span class="k">case</span> req.Guest == <span class="k">nil</span> || strings.<span class="f">TrimSpace</span>(*req.Guest) == <span class="s">&quot;&quot;</span>:
+		errs.<span class="f">add</span>(<span class="s">&quot;guest&quot;</span>, <span class="s">&quot;The guest field is required.&quot;</span>)
+	<span class="k">case</span> utf8.<span class="f">RuneCountInString</span>(*req.Guest) &gt; <span class="n">255</span>:
+		errs.<span class="f">add</span>(<span class="s">&quot;guest&quot;</span>, <span class="s">&quot;The guest field must not be greater than 255 characters.&quot;</span>)
+	}
+	<span class="k">switch</span> {
+	<span class="k">case</span> req.Nights == <span class="k">nil</span>:
+		errs.<span class="f">add</span>(<span class="s">&quot;nights&quot;</span>, <span class="s">&quot;The nights field is required.&quot;</span>)
+	<span class="k">case</span> *req.Nights &lt; <span class="n">1</span> || *req.Nights &gt; <span class="n">28</span>:
+		errs.<span class="f">add</span>(<span class="s">&quot;nights&quot;</span>, <span class="s">&quot;The nights field must be between 1 and 28.&quot;</span>)
+	}
+	<span class="k">if</span> req.Email != <span class="s">&quot;&quot;</span> {
+		<span class="k">if</span> _, err := mail.<span class="f">ParseAddress</span>(req.Email); err != <span class="k">nil</span> || !strings.<span class="f">Contains</span>(req.Email, <span class="s">&quot;.&quot;</span>) {
+			errs.<span class="f">add</span>(<span class="s">&quot;email&quot;</span>, <span class="s">&quot;The email field must be a valid email address.&quot;</span>)
+		}
+	}
+	<span class="k">return</span> errs
+}
+
+<span class="c">// writeValidation answers 422 the way Laravel does: the first message, and every field's messages.</span>
+<span class="k">func</span> <span class="f">writeValidation</span>(w http.ResponseWriter, errs validationErrors) {
+	first := <span class="s">&quot;&quot;</span>
+	<span class="k">for</span> _, field := <span class="k">range</span> []<span class="k">string</span>{<span class="s">&quot;guest&quot;</span>, <span class="s">&quot;nights&quot;</span>, <span class="s">&quot;email&quot;</span>} {
+		<span class="k">if</span> messages, ok := errs[field]; ok {
+			first = messages[<span class="n">0</span>]
+			<span class="k">break</span>
+		}
+	}
+	<span class="f">writeJSON</span>(w, http.StatusUnprocessableEntity, <span class="k">map</span>[<span class="k">string</span>]<span class="k">any</span>{<span class="s">&quot;message&quot;</span>: first, <span class="s">&quot;errors&quot;</span>: errs})
+}
+
+<span class="k">func</span> <span class="f">storeBooking</span>(w http.ResponseWriter, r *http.Request) {
+	<span class="k">var</span> req <span class="t">StoreBooking</span>
+	<span class="k">if</span> !<span class="f">decodeJSON</span>(w, r, &amp;req) {
+		<span class="k">return</span>
+	}
+	<span class="k">if</span> errs := <span class="f">validate</span>(req); <span class="f">len</span>(errs) &gt; <span class="n">0</span> {
+		<span class="f">writeValidation</span>(w, errs)
+		<span class="k">return</span>
+	}
+
+	<span class="k">const</span> id = <span class="n">5524</span> <span class="c">// stands in for the insert ... returning id of the Postgres lesson</span>
+	w.<span class="f">Header</span>().<span class="f">Set</span>(<span class="s">&quot;Location&quot;</span>, <span class="s">&quot;/api/bookings/5524&quot;</span>)
+	<span class="f">writeJSON</span>(w, http.StatusCreated, <span class="k">map</span>[<span class="k">string</span>]<span class="k">any</span>{<span class="s">&quot;data&quot;</span>: <span class="k">map</span>[<span class="k">string</span>]<span class="k">any</span>{<span class="s">&quot;id&quot;</span>: id, <span class="s">&quot;guest&quot;</span>: strings.<span class="f">TrimSpace</span>(*req.Guest), <span class="s">&quot;nights&quot;</span>: *req.Nights}})
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	mux := http.<span class="f">NewServeMux</span>()
+	mux.<span class="f">HandleFunc</span>(<span class="s">&quot;POST /api/bookings&quot;</span>, storeBooking)
+
+	slog.<span class="f">Info</span>(<span class="s">&quot;listening&quot;</span>, <span class="s">&quot;addr&quot;</span>, <span class="s">&quot;:8080&quot;</span>)
+	<span class="k">if</span> err := http.<span class="f">ListenAndServe</span>(<span class="s">&quot;:8080&quot;</span>, mux); err != <span class="k">nil</span> {
+		slog.<span class="f">Error</span>(<span class="s">&quot;server stopped&quot;</span>, <span class="s">&quot;err&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre>
+</div><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;guest&quot;: &quot;Jørgen&quot;, &quot;nights&quot;: 3, &quot;email&quot;: &quot;jorgen@example.com&quot;}' http://127.0.0.1:8080/api/bookings</span><pre><code><span class="g">HTTP/1.1 201 Created</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Location</span>: /api/bookings/5524
+<span class="t">Content-Length</span>: 49
+
+{<span class="s">&quot;data&quot;</span>:{<span class="s">&quot;guest&quot;</span>:<span class="s">&quot;Jørgen&quot;</span>,<span class="s">&quot;id&quot;</span>:5524,<span class="s">&quot;nights&quot;</span>:3}}</code></pre></div><div class="output failed"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;nights&quot;: 0, &quot;email&quot;: &quot;not-an-email&quot;}' http://127.0.0.1:8080/api/bookings</span><pre><code><span class="e">HTTP/1.1 422 Unprocessable Entity</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 209
+
+{<span class="s">&quot;errors&quot;</span>:{<span class="s">&quot;email&quot;</span>:[<span class="s">&quot;The email field must be a valid email address.&quot;</span>],<span class="s">&quot;guest&quot;</span>:[<span class="s">&quot;The guest field is required.&quot;</span>],<span class="s">&quot;nights&quot;</span>:[<span class="s">&quot;The nights field must be between 1 and 28.&quot;</span>]},<span class="s">&quot;message&quot;</span>:<span class="s">&quot;The guest field is required.&quot;</span>}</code></pre></div><div class="output failed"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;guest&quot;: &quot;  &quot;, &quot;email&quot;: &quot;a@b&quot;}' http://127.0.0.1:8080/api/bookings</span><pre><code><span class="e">HTTP/1.1 422 Unprocessable Entity</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 196
+
+{<span class="s">&quot;errors&quot;</span>:{<span class="s">&quot;email&quot;</span>:[<span class="s">&quot;The email field must be a valid email address.&quot;</span>],<span class="s">&quot;guest&quot;</span>:[<span class="s">&quot;The guest field is required.&quot;</span>],<span class="s">&quot;nights&quot;</span>:[<span class="s">&quot;The nights field is required.&quot;</span>]},<span class="s">&quot;message&quot;</span>:<span class="s">&quot;The guest field is required.&quot;</span>}</code></pre></div><div class="output"><span>the server’s log (stderr), after Ctrl-C</span><pre><code>2026/12/03 19:03:23 INFO listening addr=:8080</code></pre></div><p>The second request fails three rules, and the 422 lists every field with its message, <code>message</code> being the first one, exactly as Laravel’s handler builds it. v2 writes a map’s keys in no fixed order by default; <code>writeJSON</code> passes <code>json.Deterministic(true)</code>, which sorts them, so the same errors always give the same bytes, which tests and caches rely on.</p><p><code>201 Created</code> with a <code>Location</code> header is the HTTP answer to a POST that created something. <code>const id = 5524</code> stands in for the database insert of <a href="../25-database/">the Postgres lesson</a>; <a href="../31-http-dependencies/">the next lesson</a> connects the handler to a real pool.</p></div><div class="block"><h3>3. Why not a validation library</h3><p>Libraries like <code>go-playground/validator</code> read rules from struct tags (<code>validate:&quot;required,max=255&quot;</code>), the closest thing to Laravel’s <code>rules()</code> array. They are widely used, and the messages they produce need translating into your API’s wording anyway.</p><p>For a small service with a few endpoints, plain functions like <code>validate</code> are easier to read, test and change, and need no dependency. The rule of this course applies: a third-party module only where the standard library has no answer.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">app/Http/Requests/StoreBookingRequest.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">namespace</span> <span class="t">App</span>\<span class="t">Http</span>\<span class="t">Requests</span>;
+
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Foundation</span>\<span class="t">Http</span>\<span class="t">FormRequest</span>;
+
+<span class="k">final</span> <span class="k">class</span> <span class="t">StoreBookingRequest</span> <span class="k">extends</span> <span class="t">FormRequest</span>
+{
+    <span class="c">/** @return array&lt;string, list&lt;string&gt;&gt; */</span>
+    <span class="k">public</span> <span class="k">function</span> <span class="f">rules</span>(): <span class="k">array</span>
+    {
+        <span class="k">return</span> [
+            <span class="s">'guest'</span> =&gt; [<span class="s">'required'</span>, <span class="s">'string'</span>, <span class="s">'max:255'</span>],
+            <span class="s">'nights'</span> =&gt; [<span class="s">'required'</span>, <span class="s">'integer'</span>, <span class="s">'between:1,28'</span>],
+            <span class="s">'email'</span> =&gt; [<span class="s">'nullable'</span>, <span class="s">'email'</span>],
+        ];
+    }
+}</code></pre>
+</div><p>The three rules lines become about twenty lines of Go. In exchange, every check is a line you can read, step through and test without booting a framework, and each status code (400, 413, 415, 422) is a decision made in one place.</p><p>Laravel also caps the body (<code>post_max_size</code> in <code>php.ini</code>) and refuses non-JSON for <code>$request-&gt;json()</code>; those limits are just outside your code. In Go they are part of the handler, and forgetting <code>MaxBytesReader</code> is the classic omission.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>Learn Go with Tests: JSON, routing and embedding; a test for validate</small></summary>
+<div class="testbody"><p>Do <a href="https://quii.gitbook.io/learn-go-with-tests/build-an-application/json">JSON, routing and embedding</a> in Learn Go with Tests.</p><div class="blocks"><div class="block"><h3>Exercise: test the rules</h3><p>Write a table test for <code>validate</code> (<a href="../12-tests/">the tests lesson</a>): each case is a <code>StoreBooking</code>, written with small helper functions <code>str(s string) *string</code> and <code>num(n int) *int</code> to make the pointers, and the expected <code>validationErrors</code>. Compare with <code>maps.EqualFunc</code> and <code>slices.Equal</code>. Cover every message, a valid booking with no email, and a 255-character name in Danish letters.</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>Check the <code>Content-Type</code> and wrap the body in <code>http.MaxBytesReader</code> before decoding.</li><li>400 for a body that is not JSON, 413 too large, 415 wrong type, 422 wrong values, in Laravel’s shape.</li><li>Encode responses with <code>json.Deterministic(true)</code> when maps are in them.</li></ul>
+<button type="button" class="donebtn" data-scene="30" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow: handlers as methods on a struct that holds the database pool, and one function that turns every error into the right status.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../29-http-routing/"><small>← Week 5 · Day 1</small>Routing and handlers</a>
+<a rel="next" href="../31-http-dependencies/"><small>Week 5 · Day 3 →</small>Shared dependencies and errors as responses</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":true,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":true,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":true,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":true,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":true,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":true,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":true,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":true,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":true,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":true,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":true,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":true,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":true,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":true,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

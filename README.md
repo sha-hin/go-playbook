@@ -45,7 +45,8 @@ Requires Node 22, Go 1.27.4 and staticcheck (`go install honnef.co/go/tools/cmd/
 From Week 4 on, the checker also needs:
 
 - **Postgres** at `$CHECK_DATABASE_URL` (default `postgres://postgres@127.0.0.1:5432/nordic`); each block
-  that uses it resets its own tables first;
+  that uses it resets its own tables first. Week 5's integration tests also need an empty database
+  `nordic_test` on the same server;
 - **port 8000 free**: the checker starts `build/fixtures/api.mjs`, a small Laravel-style API, there;
 - **PHP** for `php -l` on the Laravel code (it is syntax-checked, never executed).
 

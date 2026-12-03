@@ -18,7 +18,7 @@
 //     goFlags: flags for go run itself, like ['-race'];
 //     go run . with the args; `binary: true` builds with go build first and runs ./<module>, so the
 //     real exit code shows (go run reports a non-zero exit as "exit status N" and exits 1 itself);
-//   test: true | { args, exit }: go test with the args, and its report is recorded;
+//   test: true | { args, exit, env }: go test with the args (and environment), and its report is recorded;
 //   db: SQL run against the local Postgres before the block is built and run, to reset its tables;
 //   run.serve: { port, requests: [[curl args…] or { wait: ms }, …] } for a server: the binary is started,
 //     each request is sent with curl, the responses are recorded (without the Date header, which changes
@@ -176,13 +176,15 @@ for (const file of files) {
       const responses = [];
       for (const args of run.serve.requests) {
         if (!Array.isArray(args) && args.wait) { await new Promise(r => setTimeout(r, args.wait)); responses.push({ wait: args.wait }); continue; }
-        const out = spawnSync('curl', args, { encoding: 'utf8', timeout: 30_000 });
+        const out = spawnSync('curl', args, { cwd: dir, encoding: 'utf8', timeout: 30_000 });   // in the module's folder: -d @file.json reads run.files
         const text = (out.stdout + out.stderr).replace(/\r/g, '').split('\n').filter(l => !/^date: /i.test(l)).join('\n').replace(/\s+$/, '');
         responses.push({ args, out: text });
       }
       server.kill('SIGINT');
       const code = await Promise.race([exited, new Promise(r => setTimeout(() => r('timeout'), 25_000))]);
       if (code === 'timeout') { server.kill('SIGKILL'); failures.push(`${where}: the server did not stop within 25 s of Ctrl-C`); continue; }
+      // serve.exit: the exit code the server must stop with after Ctrl-C (a graceful shutdown says 0).
+      if (run.serve.exit !== undefined && code !== run.serve.exit) { failures.push(`${where}: the server exited with ${code} after Ctrl-C, expected ${run.serve.exit}:\n${log}`); continue; }
       result.serve = responses;
       const serverLog = clean(log);
       if (serverLog) result.log = serverLog;
@@ -190,7 +192,7 @@ for (const file of files) {
     if (b.test) {
       const t = b.test === true ? {} : b.test;
       // -count=1: never "(cached)", so the report is the same on every run.
-      const exec = go(['test', '-count=1', ...(t.args || [])], dir);
+      const exec = go(['test', '-count=1', ...(t.args || [])], dir, undefined, t.env || {});
       if ((t.exit ?? 0) !== exec.status) { failures.push(`${where}: go test exited with ${exec.status}, expected ${t.exit ?? 0}:\n${exec.stdout}${exec.stderr}`); continue; }
       // Timings change on every run; the page shows them as they were, so nothing is hidden, but the
       // key stays stable because it depends on the code, not on the output.

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Shared dependencies and errors as responses: Go for PHP developers, week 5 day 3 | Go Playbook</title>
+<meta name="description" content="Week 5, Day 3 of Go for PHP developers: handlers as methods on a server struct that holds the database pool and logger, request contexts, and one handle function that turns every error into the right status, like Laravel’s exception handler.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/31-http-dependencies/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Shared dependencies and errors as responses: Go for PHP developers, week 5 day 3 | Go Playbook">
+<meta property="og:description" content="Week 5, Day 3 of Go for PHP developers: handlers as methods on a server struct that holds the database pool and logger, request contexts, and one handle function that turns every error into the right status, like Laravel’s exception handler.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/31-http-dependencies/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shared dependencies and errors as responses: Go for PHP developers, week 5 day 3 | Go Playbook">
+<meta name="twitter:description" content="Week 5, Day 3 of Go for PHP developers: handlers as methods on a server struct that holds the database pool and logger, request contexts, and one handle function that turns every error into the right status, like Laravel’s exception handler.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 5, Day 3: Shared dependencies and errors as responses","description":"Week 5, Day 3 of Go for PHP developers: handlers as methods on a server struct that holds the database pool and logger, request contexts, and one handle function that turns every error into the right status, like Laravel’s exception handler.","url":"https://sha-hin.github.io/go-playbook/31-http-dependencies/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/31-http-dependencies/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["dependency injection","error responses","status codes","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 5, Day 3: Shared dependencies and errors as responses","item":"https://sha-hin.github.io/go-playbook/31-http-dependencies/"}]}]}</script>
+</head>
+<body data-page="31-http-dependencies" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 5 · HTTP services with net/http › Day 3 · lesson 31 of 42 · 15 min reading + 60 min practice</p>
+<h1>Shared dependencies and errors as responses</h1>
+<p class="subtitle">Handlers as methods on a struct that holds the pool, and one place that turns errors into status codes.</p>
+<p class="tags"><span class="ptag">dependency injection</span><span class="ptag">error responses</span><span class="ptag">status codes</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#the-service">The service</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>A real handler needs things: the database pool, a logger, an HTTP client, the config. Laravel’s service container injects them into controllers. Go has no container; the usual way is a <code>server</code> struct that holds them, built once in <code>main</code>, with the handlers as its methods.</p><p>The second half is errors. Writing a 404 or a 500 at every <code>return</code> repeats the same lines everywhere and gets them wrong somewhere. Instead, handlers <b>return</b> an error, and one function decides the response, the way <code>bootstrap/app.php</code>’s exception handling does.</p></section>
+<section id="the-service"><h2>The service</h2><div class="blocks"><div class="block"><h3>1. A server struct, built once</h3><p><code>server</code> has the pool and the logger. <code>routes</code> registers its methods as handlers: <code>s.showBooking</code> is a <b>method value</b>, a function bound to <code>s</code>, so when the mux calls it, it runs with <code>s</code> as its receiver and has <code>s.db</code>.</p><p>There is no global state: a test can build a <code>server</code> with a test database and a discarding logger, and call <code>routes()</code>.</p><div class="codebox changed">
+<div class="filehead"><span class="path">bookings/main.go</span><span class="badge">changed since lesson 11: <span class="plus">+46</span> <span class="minus">−7</span></span></div>
+<pre class="code diff" data-copy="package main
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	&quot;log/slog&quot;
+	&quot;net/http&quot;
+	&quot;os&quot;
+	&quot;time&quot;
+
+	_ &quot;github.com/jackc/pgx/v5/stdlib&quot;
+)
+
+// server holds what every handler needs. It is built once in main.
+type server struct {
+	db     *sql.DB
+	logger *slog.Logger
+}
+
+// routes is the routes/api.php of the service.
+func (s *server) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /api/bookings/{id}&quot;, s.handle(s.showBooking))
+	mux.HandleFunc(&quot;POST /api/bookings&quot;, s.handle(s.storeBooking))
+	return mux
+}
+
+func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+
+	db, err := sql.Open(&quot;pgx&quot;, os.Getenv(&quot;DATABASE_URL&quot;))
+	if err != nil {
+		logger.Error(&quot;opening the database&quot;, &quot;err&quot;, err)
+		os.Exit(1)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(10)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := db.PingContext(ctx); err != nil {
+		logger.Error(&quot;connecting to the database&quot;, &quot;err&quot;, err)
+		os.Exit(1)
+	}
+
+	s := &amp;server{db: db, logger: logger}
+	logger.Info(&quot;listening&quot;, &quot;addr&quot;, &quot;:8080&quot;)
+	if err := http.ListenAndServe(&quot;:8080&quot;, s.routes()); err != nil {
+		logger.Error(&quot;server stopped&quot;, &quot;err&quot;, err)
+		os.Exit(1)
+	}
+}"><code><span class="ln"><span class="k">package</span> main</span><span class="ln"> </span><span class="ln"><span class="k">import</span> (</span><span class="ln del">	<span class="s">&quot;bookings/pricing&quot;</span></span><span class="ln del">	<span class="s">&quot;fmt&quot;</span></span><span class="ln del">)</span><span class="ln del"> </span><span class="ln add">	<span class="s">&quot;context&quot;</span></span><span class="ln add">	<span class="s">&quot;database/sql&quot;</span></span><span class="ln add">	<span class="s">&quot;log/slog&quot;</span></span><span class="ln add">	<span class="s">&quot;net/http&quot;</span></span><span class="ln add">	<span class="s">&quot;os&quot;</span></span><span class="ln add">	<span class="s">&quot;time&quot;</span></span><span class="ln add"> </span><span class="ln add">	_ <span class="s">&quot;github.com/jackc/pgx/v5/stdlib&quot;</span></span><span class="ln add">)</span><span class="ln add"> </span><span class="ln add"><span class="c">// server holds what every handler needs. It is built once in main.</span></span><span class="ln add"><span class="k">type</span> server <span class="k">struct</span> {</span><span class="ln add">	db     *sql.DB</span><span class="ln add">	logger *slog.Logger</span><span class="ln add">}</span><span class="ln add"> </span><span class="ln add"><span class="c">// routes is the routes/api.php of the service.</span></span><span class="ln add"><span class="k">func</span> (s *server) <span class="f">routes</span>() http.Handler {</span><span class="ln add">	mux := http.<span class="f">NewServeMux</span>()</span><span class="ln add">	mux.<span class="f">HandleFunc</span>(<span class="s">&quot;GET /api/bookings/{id}&quot;</span>, s.<span class="f">handle</span>(s.showBooking))</span><span class="ln add">	mux.<span class="f">HandleFunc</span>(<span class="s">&quot;POST /api/bookings&quot;</span>, s.<span class="f">handle</span>(s.storeBooking))</span><span class="ln add">	<span class="k">return</span> mux</span><span class="ln add">}</span><span class="ln add"> </span><span class="ln"><span class="k">func</span> <span class="f">main</span>() {</span><span class="ln del">	quote := pricing.<span class="t">Quote</span>{nights: <span class="n">0</span>, nightlyCents: <span class="n">12950</span>}</span><span class="ln del"> </span><span class="ln del">	fmt.<span class="f">Println</span>(quote.<span class="f">TotalCents</span>())</span><span class="ln add">	logger := slog.<span class="f">New</span>(slog.<span class="f">NewTextHandler</span>(os.Stderr, <span class="k">nil</span>))</span><span class="ln add"> </span><span class="ln add">	db, err := sql.<span class="f">Open</span>(<span class="s">&quot;pgx&quot;</span>, os.<span class="f">Getenv</span>(<span class="s">&quot;DATABASE_URL&quot;</span>))</span><span class="ln add">	<span class="k">if</span> err != <span class="k">nil</span> {</span><span class="ln add">		logger.<span class="f">Error</span>(<span class="s">&quot;opening the database&quot;</span>, <span class="s">&quot;err&quot;</span>, err)</span><span class="ln add">		os.<span class="f">Exit</span>(<span class="n">1</span>)</span><span class="ln add">	}</span><span class="ln add">	<span class="k">defer</span> db.<span class="f">Close</span>()</span><span class="ln add">	db.<span class="f">SetMaxOpenConns</span>(<span class="n">10</span>)</span><span class="ln add">	ctx, cancel := context.<span class="f">WithTimeout</span>(context.<span class="f">Background</span>(), <span class="n">5</span>*time.Second)</span><span class="ln add">	<span class="k">defer</span> <span class="f">cancel</span>()</span><span class="ln add">	<span class="k">if</span> err := db.<span class="f">PingContext</span>(ctx); err != <span class="k">nil</span> {</span><span class="ln add">		logger.<span class="f">Error</span>(<span class="s">&quot;connecting to the database&quot;</span>, <span class="s">&quot;err&quot;</span>, err)</span><span class="ln add">		os.<span class="f">Exit</span>(<span class="n">1</span>)</span><span class="ln add">	}</span><span class="ln add"> </span><span class="ln add">	s := &amp;server{db: db, logger: logger}</span><span class="ln add">	logger.<span class="f">Info</span>(<span class="s">&quot;listening&quot;</span>, <span class="s">&quot;addr&quot;</span>, <span class="s">&quot;:8080&quot;</span>)</span><span class="ln add">	<span class="k">if</span> err := http.<span class="f">ListenAndServe</span>(<span class="s">&quot;:8080&quot;</span>, s.<span class="f">routes</span>()); err != <span class="k">nil</span> {</span><span class="ln add">		logger.<span class="f">Error</span>(<span class="s">&quot;server stopped&quot;</span>, <span class="s">&quot;err&quot;</span>, err)</span><span class="ln add">		os.<span class="f">Exit</span>(<span class="n">1</span>)</span><span class="ln add">	}</span><span class="ln">}</span></code></pre>
+</div><p><code>db.SetMaxOpenConns(10)</code>: a server handles requests concurrently, and each in-flight query holds a connection, so the pool size is the limit on concurrent database work. Set it below the Postgres connection limit shared with Laravel.</p></div><div class="block"><h3>2. Handlers that return errors</h3><p>Each handler has the signature of <code>apiFunc</code>: it writes the success response itself, and returns an error for everything else. <code>errNotFound</code> for a missing booking, a <code>*validationError</code> for bad input (<a href="../10-error-wrapping/">the error-wrapping lesson</a>), and any other error wrapped with what was being done.</p><p><code>r.Context()</code> is the request’s context (<a href="../24-context-http/">the context lesson</a>): it is cancelled when the client disconnects, so a query for a client who gave up stops too. Every database call in a handler takes it.</p><div class="codebox">
+<div class="filehead"><span class="path">bookings/bookings.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;database/sql&quot;</span>
+	<span class="s">&quot;encoding/json/v2&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;net/http&quot;</span>
+	<span class="s">&quot;strconv&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+)
+
+<span class="k">type</span> <span class="t">Booking</span> <span class="k">struct</span> {
+	ID         <span class="k">int64</span>  <span class="s">`json:&quot;id&quot;`</span>
+	Guest      <span class="k">string</span> <span class="s">`json:&quot;guest&quot;`</span>
+	Nights     <span class="k">int</span>    <span class="s">`json:&quot;nights&quot;`</span>
+	TotalCents <span class="k">int64</span>  <span class="s">`json:&quot;total_cents&quot;`</span>
+	Status     <span class="k">string</span> <span class="s">`json:&quot;status&quot;`</span>
+}
+
+<span class="k">type</span> storeRequest <span class="k">struct</span> {
+	Guest  <span class="k">string</span> <span class="s">`json:&quot;guest&quot;`</span>
+	Nights <span class="k">int</span>    <span class="s">`json:&quot;nights&quot;`</span>
+}
+
+<span class="k">const</span> nightlyCents = <span class="n">12950</span>
+
+<span class="k">func</span> (s *server) <span class="f">showBooking</span>(w http.ResponseWriter, r *http.Request) <span class="k">error</span> {
+	id, err := strconv.<span class="f">ParseInt</span>(r.<span class="f">PathValue</span>(<span class="s">&quot;id&quot;</span>), <span class="n">10</span>, <span class="n">64</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> errNotFound
+	}
+	<span class="k">var</span> b <span class="t">Booking</span>
+	err = s.db.<span class="f">QueryRowContext</span>(r.<span class="f">Context</span>(), <span class="s">&quot;select id, guest, nights, total_cents, status from bookings where id = $1&quot;</span>, id).
+		<span class="f">Scan</span>(&amp;b.ID, &amp;b.Guest, &amp;b.Nights, &amp;b.TotalCents, &amp;b.Status)
+	<span class="k">if</span> errors.<span class="f">Is</span>(err, sql.ErrNoRows) {
+		<span class="k">return</span> errNotFound
+	}
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reading booking %d: %w&quot;</span>, id, err)
+	}
+	<span class="f">writeJSON</span>(w, http.StatusOK, <span class="k">map</span>[<span class="k">string</span>]<span class="t">Booking</span>{<span class="s">&quot;data&quot;</span>: b})
+	<span class="k">return</span> <span class="k">nil</span>
+}
+
+<span class="k">func</span> (s *server) <span class="f">storeBooking</span>(w http.ResponseWriter, r *http.Request) <span class="k">error</span> {
+	<span class="k">var</span> req storeRequest
+	<span class="k">if</span> err := json.<span class="f">UnmarshalRead</span>(http.<span class="f">MaxBytesReader</span>(w, r.Body, <span class="n">64</span>*<span class="n">1024</span>), &amp;req); err != <span class="k">nil</span> {
+		<span class="k">return</span> &amp;validationError{Message: <span class="s">&quot;The request body is not valid JSON.&quot;</span>, Errors: <span class="k">map</span>[<span class="k">string</span>][]<span class="k">string</span>{}}
+	}
+	req.Guest = strings.<span class="f">TrimSpace</span>(req.Guest)
+	<span class="k">if</span> req.Guest == <span class="s">&quot;&quot;</span> || req.Nights &lt; <span class="n">1</span> || req.Nights &gt; <span class="n">28</span> {
+		<span class="k">return</span> &amp;validationError{Message: <span class="s">&quot;The given data was invalid.&quot;</span>, Errors: <span class="k">map</span>[<span class="k">string</span>][]<span class="k">string</span>{
+			<span class="s">&quot;booking&quot;</span>: {<span class="s">&quot;A booking needs a guest and 1 to 28 nights.&quot;</span>},
+		}}
+	}
+
+	b := <span class="t">Booking</span>{Guest: req.Guest, Nights: req.Nights, TotalCents: <span class="k">int64</span>(req.Nights) * nightlyCents, Status: <span class="s">&quot;pending&quot;</span>}
+	err := s.db.<span class="f">QueryRowContext</span>(r.<span class="f">Context</span>(),
+		<span class="s">&quot;insert into bookings (guest, nights, total_cents, created_at, updated_at) values ($1, $2, $3, now(), now()) returning id&quot;</span>,
+		b.Guest, b.Nights, b.TotalCents,
+	).<span class="f">Scan</span>(&amp;b.ID)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;storing the booking: %w&quot;</span>, err)
+	}
+	w.<span class="f">Header</span>().<span class="f">Set</span>(<span class="s">&quot;Location&quot;</span>, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;/api/bookings/%d&quot;</span>, b.ID))
+	<span class="f">writeJSON</span>(w, http.StatusCreated, <span class="k">map</span>[<span class="k">string</span>]<span class="t">Booking</span>{<span class="s">&quot;data&quot;</span>: b})
+	<span class="k">return</span> <span class="k">nil</span>
+}</code></pre>
+</div><p>The validation is shorter than in <a href="../30-http-json/">the JSON lesson</a>, to keep the focus here; the build day uses the full version.</p></div><div class="block"><h3>3. One place for errors</h3><p><code>handle</code> adapts an <code>apiFunc</code> to an <code>http.HandlerFunc</code>, the type <code>HandleFunc</code> expects, by returning a closure (<a href="../19-closures-slices/">the closures lesson</a>). The closure calls the handler and maps its error: validation to 422, not found to 404, everything else to 500.</p><p>A 500 logs the real error with the method and path, and tells the client only <code>Server Error</code>. That is Laravel with <code>APP_DEBUG=false</code>: a stack trace or an SQL message in a response is a gift to an attacker.</p><div class="codebox">
+<div class="filehead"><span class="path">bookings/errors.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;encoding/json/v2&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+	<span class="s">&quot;net/http&quot;</span>
+)
+
+<span class="c">// errNotFound means the thing the request names does not exist: 404.</span>
+<span class="k">var</span> errNotFound = errors.<span class="f">New</span>(<span class="s">&quot;not found&quot;</span>)
+
+<span class="c">// validationError is a request with wrong values: 422, with Laravel's shape.</span>
+<span class="k">type</span> validationError <span class="k">struct</span> {
+	Message <span class="k">string</span>              <span class="s">`json:&quot;message&quot;`</span>
+	Errors  <span class="k">map</span>[<span class="k">string</span>][]<span class="k">string</span> <span class="s">`json:&quot;errors&quot;`</span>
+}
+
+<span class="k">func</span> (e *validationError) <span class="f">Error</span>() <span class="k">string</span> {
+	<span class="k">return</span> e.Message
+}
+
+<span class="c">// apiFunc is a handler that returns an error instead of writing it.</span>
+<span class="k">type</span> apiFunc <span class="k">func</span>(w http.ResponseWriter, r *http.Request) <span class="k">error</span>
+
+<span class="c">// handle turns an apiFunc into an http.HandlerFunc. It is the one place that decides which error</span>
+<span class="c">// becomes which response, like Laravel's exception handler.</span>
+<span class="k">func</span> (s *server) <span class="f">handle</span>(fn apiFunc) http.HandlerFunc {
+	<span class="k">return</span> <span class="k">func</span>(w http.ResponseWriter, r *http.Request) {
+		err := <span class="f">fn</span>(w, r)
+		<span class="k">if</span> err == <span class="k">nil</span> {
+			<span class="k">return</span>
+		}
+		<span class="k">var</span> invalid *validationError
+		<span class="k">switch</span> {
+		<span class="k">case</span> errors.<span class="f">As</span>(err, &amp;invalid):
+			<span class="f">writeJSON</span>(w, http.StatusUnprocessableEntity, invalid)
+		<span class="k">case</span> errors.<span class="f">Is</span>(err, errNotFound):
+			<span class="f">writeJSON</span>(w, http.StatusNotFound, <span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;message&quot;</span>: <span class="s">&quot;Not Found&quot;</span>})
+		<span class="k">default</span>:
+			<span class="c">// The details go to the log, never to the client: they can contain SQL and table names.</span>
+			s.logger.<span class="f">Error</span>(<span class="s">&quot;request failed&quot;</span>, <span class="s">&quot;method&quot;</span>, r.Method, <span class="s">&quot;path&quot;</span>, r.URL.Path, <span class="s">&quot;err&quot;</span>, err)
+			<span class="f">writeJSON</span>(w, http.StatusInternalServerError, <span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;message&quot;</span>: <span class="s">&quot;Server Error&quot;</span>})
+		}
+	}
+}
+
+<span class="c">// writeJSON sends v as a JSON response with the given status.</span>
+<span class="k">func</span> <span class="f">writeJSON</span>(w http.ResponseWriter, status <span class="k">int</span>, v <span class="k">any</span>) {
+	w.<span class="f">Header</span>().<span class="f">Set</span>(<span class="s">&quot;Content-Type&quot;</span>, <span class="s">&quot;application/json&quot;</span>)
+	w.<span class="f">WriteHeader</span>(status)
+	<span class="k">if</span> err := json.<span class="f">MarshalWrite</span>(w, v, json.<span class="f">Deterministic</span>(<span class="k">true</span>)); err != <span class="k">nil</span> {
+		slog.<span class="f">Error</span>(<span class="s">&quot;writing the response&quot;</span>, <span class="s">&quot;err&quot;</span>, err)
+	}
+}</code></pre>
+</div><div class="output"><span>$ curl -s -i http://127.0.0.1:8080/api/bookings/2</span><pre><code><span class="g">HTTP/1.1 200 OK</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 83
+
+{<span class="s">&quot;data&quot;</span>:{<span class="s">&quot;id&quot;</span>:2,<span class="s">&quot;guest&quot;</span>:<span class="s">&quot;Omar&quot;</span>,<span class="s">&quot;nights&quot;</span>:7,<span class="s">&quot;total_cents&quot;</span>:105070,<span class="s">&quot;status&quot;</span>:<span class="s">&quot;pending&quot;</span>}}</code></pre></div><div class="output failed"><span>$ curl -s -i http://127.0.0.1:8080/api/bookings/99</span><pre><code><span class="e">HTTP/1.1 404 Not Found</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 23
+
+{<span class="s">&quot;message&quot;</span>:<span class="s">&quot;Not Found&quot;</span>}</code></pre></div><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;guest&quot;: &quot;Sara&quot;, &quot;nights&quot;: 2}' http://127.0.0.1:8080/api/bookings</span><pre><code><span class="g">HTTP/1.1 201 Created</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Location</span>: /api/bookings/3
+<span class="t">Content-Length</span>: 82
+
+{<span class="s">&quot;data&quot;</span>:{<span class="s">&quot;id&quot;</span>:3,<span class="s">&quot;guest&quot;</span>:<span class="s">&quot;Sara&quot;</span>,<span class="s">&quot;nights&quot;</span>:2,<span class="s">&quot;total_cents&quot;</span>:25900,<span class="s">&quot;status&quot;</span>:<span class="s">&quot;pending&quot;</span>}}</code></pre></div><div class="output failed"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;guest&quot;: &quot;&quot;, &quot;nights&quot;: 40}' http://127.0.0.1:8080/api/bookings</span><pre><code><span class="e">HTTP/1.1 422 Unprocessable Entity</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 110
+
+{<span class="s">&quot;message&quot;</span>:<span class="s">&quot;The given data was invalid.&quot;</span>,<span class="s">&quot;errors&quot;</span>:{<span class="s">&quot;booking&quot;</span>:[<span class="s">&quot;A booking needs a guest and 1 to 28 nights.&quot;</span>]}}</code></pre></div><div class="output"><span>the server’s log (stderr), after Ctrl-C</span><pre><code>time=2026-12-03T19:04:28.796+02:00 level=INFO msg=listening addr=:8080</code></pre></div><p>Four requests, four kinds of answer, and no handler wrote a single error response itself. The new booking got ID 3 and a <code>Location</code> header.</p></div><div class="block"><h3>4. A 500, as the client and the log see it</h3><p>The same service against a database where the <code>bookings</code> table is missing, as after a migration that failed half-way:</p><div class="output failed"><span>$ curl -s -i http://127.0.0.1:8080/api/bookings/1</span><pre><code><span class="e">HTTP/1.1 500 Internal Server Error</span>
+<span class="t">Content-Type</span>: application/json
+<span class="t">Content-Length</span>: 26
+
+{<span class="s">&quot;message&quot;</span>:<span class="s">&quot;Server Error&quot;</span>}</code></pre></div><div class="output"><span>the server’s log (stderr), after Ctrl-C</span><pre><code>time=2026-12-03T19:04:30.964+02:00 level=INFO msg=listening addr=:8080
+time=2026-12-03T19:04:31.168+02:00 level=ERROR msg=&quot;request failed&quot; method=GET path=/api/bookings/1 err=&quot;reading booking 1: ERROR: relation \&quot;bookings\&quot; does not exist (SQLSTATE 42P01)&quot;</code></pre></div><p>The client gets two words; the log gets the method, the path and the full chain: what the handler was doing and Postgres’s own message, <code>relation &quot;bookings&quot; does not exist</code>. That is enough to find the cause without ever exposing it.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">bootstrap/app.php</span></div>
+<pre class="code"><code>&lt;?php
+-&gt;<span class="f">withExceptions</span>(<span class="k">function</span> (<span class="t">Exceptions</span> <span class="v">$exceptions</span>) {
+    <span class="v">$exceptions</span>-&gt;<span class="f">render</span>(<span class="k">function</span> (<span class="t">BookingNotFound</span> <span class="v">$e</span>) {
+        <span class="k">return</span> <span class="f">response</span>()-&gt;<span class="f">json</span>([<span class="s">'message'</span> =&gt; <span class="s">'Not Found'</span>], <span class="n">404</span>);
+    });
+})
+
+<span class="c">// app/Http/Controllers/BookingController.php</span>
+<span class="k">public</span> <span class="k">function</span> <span class="f">__construct</span>(<span class="k">private</span> <span class="k">readonly</span> <span class="t">BookingRepository</span> <span class="v">$bookings</span>) {}   <span class="c">// injected</span></code></pre>
+</div><p>The container builds controllers and injects what their constructors ask for; Go’s <code>main</code> builds the <code>server</code> by hand, in a few lines you can read. The exception handler maps exception classes to responses; <code>handle</code> maps error values and types. Both keep the controllers free of response-building for failures.</p><p>The difference: a PHP exception can come from anywhere below the controller and still be caught. A Go error arrives at <code>handle</code> only if every function on the way returned it, which is what the <code>%w</code> wrapping of the last weeks was for.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>Learn Go with Tests: IO and sorting; one more error kind</small></summary>
+<div class="testbody"><p>Do <a href="https://quii.gitbook.io/learn-go-with-tests/build-an-application/io">IO and sorting</a> in Learn Go with Tests: it moves its server’s store behind an interface, which is the next step after a <code>server</code> struct.</p><div class="blocks"><div class="block"><h3>Exercise: a conflict</h3><p>Add <code>POST /api/bookings/{id}/confirm</code>, which sets <code>status</code> to <code>confirmed</code> only when it is <code>pending</code> (<code>update … where id = $1 and status = 'pending'</code>). When no row changed, find out why: the booking does not exist (404), or it was not pending (409 Conflict with <code>{&quot;message&quot;: &quot;Only a pending booking can be confirmed.&quot;}</code>). Add an <code>errConflict</code> sentinel and its case in <code>handle</code>.</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>Dependencies live on a <code>server</code> struct built in <code>main</code>; handlers are its methods.</li><li>Handlers return errors, and one function maps them to statuses; a 500 logs the cause and tells the client nothing.</li><li>Every query in a handler takes <code>r.Context()</code>.</li></ul>
+<button type="button" class="donebtn" data-scene="31" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow: middleware, for what every request needs: logging, an API key check, timeouts and recovering from panics.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../30-http-json/"><small>← Week 5 · Day 2</small>JSON in and out, with validation</a>
+<a rel="next" href="../32-http-middleware/"><small>Week 5 · Day 4 →</small>Middleware</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":true,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":true,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":true,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":true,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":true,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":true,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":true,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":true,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":true,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":true,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":true,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":true,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":true,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":true,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

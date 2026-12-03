@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Week 5 checkpoint: Go for PHP developers, week 5 day 7 | Go Playbook</title>
+<meta name="description" content="Week 5 checkpoint for Go beginners coming from PHP: integration tests that run the analysis service’s real routes against a fresh Postgres database and a fake analysis API, two bugs those tests catch, and the service’s exit check.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/35-checkpoint-5/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Week 5 checkpoint: Go for PHP developers, week 5 day 7 | Go Playbook">
+<meta property="og:description" content="Week 5 checkpoint for Go beginners coming from PHP: integration tests that run the analysis service’s real routes against a fresh Postgres database and a fake analysis API, two bugs those tests catch, and the service’s exit check.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/35-checkpoint-5/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Week 5 checkpoint: Go for PHP developers, week 5 day 7 | Go Playbook">
+<meta name="twitter:description" content="Week 5 checkpoint for Go beginners coming from PHP: integration tests that run the analysis service’s real routes against a fresh Postgres database and a fake analysis API, two bugs those tests catch, and the service’s exit check.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 5, Day 7: Week 5 checkpoint","description":"Week 5 checkpoint for Go beginners coming from PHP: integration tests that run the analysis service’s real routes against a fresh Postgres database and a fake analysis API, two bugs those tests catch, and the service’s exit check.","url":"https://sha-hin.github.io/go-playbook/35-checkpoint-5/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/35-checkpoint-5/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["integration tests","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 5, Day 7: Week 5 checkpoint","item":"https://sha-hin.github.io/go-playbook/35-checkpoint-5/"}]}]}</script>
+</head>
+<body data-page="35-checkpoint-5" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 5 · HTTP services with net/http › Day 7 · lesson 35 of 42 · 20 min reading + 2 h practice</p>
+<h1>Week 5 checkpoint</h1>
+<p class="subtitle">Integration tests against a fresh database, and the service’s exit check.</p>
+<p class="tags"><span class="ptag">integration tests</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#integration-tests">Integration tests</a></li><li><a href="#two-bugs-the-tests-catch">Two bugs the tests catch</a></li><li><a href="#the-service-exit-check">The service exit check</a></li><li><a href="#php">Coming from Laravel’s feature tests</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>The service of <a href="../34-service/">the build day</a> was tried by hand with curl. Before it goes to production it needs tests that try every answer it can give, against a real database, on every commit: the Go version of Laravel’s feature tests with <code>RefreshDatabase</code>.</p><p>Then two bugs that look harmless in a code review, and the test that catches each one.</p></section>
+<section id="integration-tests"><h2>Integration tests</h2><div class="blocks"><div class="block"><h3>1. A fresh database per test</h3><p><code>testDB</code> connects to <code>TEST_DATABASE_URL</code>, a database used for nothing else, and loads <code>testdata/schema.sql</code> into it. Go ignores folders named <code>testdata</code> when it builds, so they are the place for test files. Laravel can write that file for you: <code>php artisan schema:dump</code> saves the schema its migrations created, and the Go tests load exactly that.</p><p><code>t.Helper()</code> marks a function as a test helper, so a failure inside it is reported at the line of the test that called it. <code>t.Cleanup(f)</code> runs <code>f</code> when the test ends, like a <code>defer</code> that belongs to the test. <code>t.Skip</code> ends the test as skipped: without the variable, the tests never touch a database that was not meant for them.</p></div><div class="block"><h3>2. The real routes, a fake API, and no sleeping</h3><p>Each test builds the service the way <code>main</code> does (<a href="../33-http-testing/">the tests lesson</a>), with the analysis API replaced by an <code>httptest.NewServer</code> that answers what the test needs, and sends requests through <code>s.routes()</code> with a recorder.</p><p>The batch runs in a goroutine. Instead of <code>time.Sleep</code> and hoping it was long enough, the test waits on the runner’s own <code>WaitGroup</code>: when <code>run.running.Wait()</code> returns, every batch has finished. The test is as fast as the work and never flaky.</p><div class="codebox">
+<div class="filehead"><span class="path">analysis-service/integration_test.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;database/sql&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;io&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+	<span class="s">&quot;net/http&quot;</span>
+	<span class="s">&quot;net/http/httptest&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+	<span class="s">&quot;testing&quot;</span>
+)
+
+<span class="k">const</span> testKey = <span class="s">&quot;test-key-0123456789abcdef&quot;</span>
+
+<span class="c">// testDB returns a connection to TEST_DATABASE_URL with every table dropped and created again from</span>
+<span class="c">// testdata/schema.sql. Without TEST_DATABASE_URL the test is skipped: it never runs against a</span>
+<span class="c">// database that was not meant for it.</span>
+<span class="k">func</span> <span class="f">testDB</span>(t *testing.T) *sql.DB {
+	t.<span class="f">Helper</span>()
+	url := os.<span class="f">Getenv</span>(<span class="s">&quot;TEST_DATABASE_URL&quot;</span>)
+	<span class="k">if</span> url == <span class="s">&quot;&quot;</span> {
+		t.<span class="f">Skip</span>(<span class="s">&quot;TEST_DATABASE_URL is not set&quot;</span>)
+	}
+	db, err := sql.<span class="f">Open</span>(<span class="s">&quot;pgx&quot;</span>, url)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		t.<span class="f">Fatalf</span>(<span class="s">&quot;opening the test database: %v&quot;</span>, err)
+	}
+	t.<span class="f">Cleanup</span>(<span class="k">func</span>() { db.<span class="f">Close</span>() })
+
+	schema, err := os.<span class="f">ReadFile</span>(<span class="s">&quot;testdata/schema.sql&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		t.<span class="f">Fatalf</span>(<span class="s">&quot;reading the schema: %v&quot;</span>, err)
+	}
+	<span class="k">if</span> _, err := db.<span class="f">ExecContext</span>(context.<span class="f">Background</span>(), <span class="k">string</span>(schema)); err != <span class="k">nil</span> {
+		t.<span class="f">Fatalf</span>(<span class="s">&quot;loading the schema: %v&quot;</span>, err)
+	}
+	<span class="k">return</span> db
+}
+
+<span class="c">// fakeAnalysis is the analysis API: it answers every call with status and body.</span>
+<span class="k">func</span> <span class="f">fakeAnalysis</span>(t *testing.T, status <span class="k">int</span>, body <span class="k">string</span>) <span class="k">string</span> {
+	t.<span class="f">Helper</span>()
+	api := httptest.<span class="f">NewServer</span>(http.<span class="f">HandlerFunc</span>(<span class="k">func</span>(w http.ResponseWriter, r *http.Request) {
+		w.<span class="f">WriteHeader</span>(status)
+		fmt.<span class="f">Fprint</span>(w, body)
+	}))
+	t.<span class="f">Cleanup</span>(api.Close)
+	<span class="k">return</span> api.URL
+}
+
+<span class="c">// newTestServer builds the service as main does, with a logger that discards everything.</span>
+<span class="k">func</span> <span class="f">newTestServer</span>(t *testing.T, db *sql.DB, analysisURL <span class="k">string</span>) (*server, *runner) {
+	t.<span class="f">Helper</span>()
+	logger := slog.<span class="f">New</span>(slog.<span class="f">NewTextHandler</span>(io.Discard, <span class="k">nil</span>))
+	run := &amp;runner{db: db, analyser: <span class="f">newAnalyser</span>(analysisURL, logger), logger: logger, concurrency: <span class="n">4</span>, ctx: context.<span class="f">Background</span>()}
+	<span class="k">return</span> &amp;server{runner: run, logger: logger, apiKey: testKey}, run
+}
+
+<span class="c">// call sends one request through the real routes, with the API key unless auth is false.</span>
+<span class="k">func</span> <span class="f">call</span>(t *testing.T, s *server, method, path, body <span class="k">string</span>, auth <span class="k">bool</span>) *httptest.ResponseRecorder {
+	t.<span class="f">Helper</span>()
+	req := httptest.<span class="f">NewRequest</span>(method, path, strings.<span class="f">NewReader</span>(body))
+	req.Header.<span class="f">Set</span>(<span class="s">&quot;Content-Type&quot;</span>, <span class="s">&quot;application/json&quot;</span>)
+	<span class="k">if</span> auth {
+		req.Header.<span class="f">Set</span>(<span class="s">&quot;Authorization&quot;</span>, <span class="s">&quot;Bearer &quot;</span>+testKey)
+	}
+	rec := httptest.<span class="f">NewRecorder</span>()
+	s.<span class="f">routes</span>().<span class="f">ServeHTTP</span>(rec, req)
+	<span class="k">return</span> rec
+}
+
+<span class="k">func</span> <span class="f">count</span>(t *testing.T, db *sql.DB, query <span class="k">string</span>) <span class="k">int</span> {
+	t.<span class="f">Helper</span>()
+	<span class="k">var</span> n <span class="k">int</span>
+	<span class="k">if</span> err := db.<span class="f">QueryRowContext</span>(context.<span class="f">Background</span>(), query).<span class="f">Scan</span>(&amp;n); err != <span class="k">nil</span> {
+		t.<span class="f">Fatalf</span>(<span class="s">&quot;%s: %v&quot;</span>, query, err)
+	}
+	<span class="k">return</span> n
+}
+
+<span class="k">const</span> okAnalysis = <span class="s">`{&quot;evaluation_id&quot;: 1, &quot;positive&quot;: 2, &quot;negative&quot;: 1, &quot;neutral&quot;: 0}`</span>
+
+<span class="k">func</span> <span class="f">TestABatchIsAnalysedAndSaved</span>(t *testing.T) {
+	db := <span class="f">testDB</span>(t)
+	s, run := <span class="f">newTestServer</span>(t, db, <span class="f">fakeAnalysis</span>(t, http.StatusOK, okAnalysis))
+
+	rec := <span class="f">call</span>(t, s, <span class="s">&quot;POST&quot;</span>, <span class="s">&quot;/api/batches&quot;</span>, <span class="s">`{&quot;reference&quot;: &quot;r1&quot;, &quot;evaluation_ids&quot;: [1043, 1042, 9999]}`</span>, <span class="k">true</span>)
+	<span class="k">if</span> rec.Code != http.StatusAccepted || rec.<span class="f">Header</span>().<span class="f">Get</span>(<span class="s">&quot;Location&quot;</span>) != <span class="s">&quot;/api/batches/1&quot;</span> {
+		t.<span class="f">Fatalf</span>(<span class="s">&quot;POST = %d, Location %q; want 202 and /api/batches/1: %s&quot;</span>, rec.Code, rec.<span class="f">Header</span>().<span class="f">Get</span>(<span class="s">&quot;Location&quot;</span>), rec.Body)
+	}
+	run.running.<span class="f">Wait</span>() <span class="c">// the batch runs in the background: wait for it, instead of sleeping</span>
+
+	rec = <span class="f">call</span>(t, s, <span class="s">&quot;GET&quot;</span>, <span class="s">&quot;/api/batches/1&quot;</span>, <span class="s">&quot;&quot;</span>, <span class="k">true</span>)
+	<span class="k">if</span> !strings.<span class="f">Contains</span>(rec.Body.<span class="f">String</span>(), <span class="s">`&quot;status&quot;:&quot;done&quot;,&quot;total&quot;:3,&quot;analysed&quot;:2,&quot;failed&quot;:1`</span>) {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;GET = %s, want done with 2 analysed and 1 failed&quot;</span>, rec.Body)
+	}
+	<span class="k">if</span> n := <span class="f">count</span>(t, db, <span class="s">&quot;select count(*) from evaluations where status = 'analysed' and positive = 2&quot;</span>); n != <span class="n">2</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;%d evaluations saved, want 2&quot;</span>, n)
+	}
+}
+
+<span class="k">func</span> <span class="f">TestARetryDoesNotStartASecondBatch</span>(t *testing.T) {
+	db := <span class="f">testDB</span>(t)
+	s, run := <span class="f">newTestServer</span>(t, db, <span class="f">fakeAnalysis</span>(t, http.StatusOK, okAnalysis))
+
+	first := <span class="f">call</span>(t, s, <span class="s">&quot;POST&quot;</span>, <span class="s">&quot;/api/batches&quot;</span>, <span class="s">`{&quot;reference&quot;: &quot;r1&quot;, &quot;evaluation_ids&quot;: [1042, 1043]}`</span>, <span class="k">true</span>)
+	again := <span class="f">call</span>(t, s, <span class="s">&quot;POST&quot;</span>, <span class="s">&quot;/api/batches&quot;</span>, <span class="s">`{&quot;reference&quot;: &quot;r1&quot;, &quot;evaluation_ids&quot;: [1043, 1042, 1042]}`</span>, <span class="k">true</span>)
+	other := <span class="f">call</span>(t, s, <span class="s">&quot;POST&quot;</span>, <span class="s">&quot;/api/batches&quot;</span>, <span class="s">`{&quot;reference&quot;: &quot;r1&quot;, &quot;evaluation_ids&quot;: [1045]}`</span>, <span class="k">true</span>)
+	run.running.<span class="f">Wait</span>()
+
+	<span class="k">if</span> first.Code != <span class="n">202</span> || again.Code != <span class="n">200</span> || other.Code != <span class="n">409</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;codes = %d, %d, %d; want 202, 200, 409&quot;</span>, first.Code, again.Code, other.Code)
+	}
+	<span class="k">if</span> n := <span class="f">count</span>(t, db, <span class="s">&quot;select count(*) from analysis_batches&quot;</span>); n != <span class="n">1</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;%d batches stored, want 1&quot;</span>, n)
+	}
+}
+
+<span class="k">func</span> <span class="f">TestTheAPIBeingDownSavesNothing</span>(t *testing.T) {
+	db := <span class="f">testDB</span>(t)
+	s, run := <span class="f">newTestServer</span>(t, db, <span class="f">fakeAnalysis</span>(t, http.StatusServiceUnavailable, <span class="s">`{&quot;message&quot;: &quot;Service Unavailable&quot;}`</span>))
+
+	<span class="f">call</span>(t, s, <span class="s">&quot;POST&quot;</span>, <span class="s">&quot;/api/batches&quot;</span>, <span class="s">`{&quot;reference&quot;: &quot;r1&quot;, &quot;evaluation_ids&quot;: [1042, 1045]}`</span>, <span class="k">true</span>)
+	run.running.<span class="f">Wait</span>()
+
+	rec := <span class="f">call</span>(t, s, <span class="s">&quot;GET&quot;</span>, <span class="s">&quot;/api/batches/1&quot;</span>, <span class="s">&quot;&quot;</span>, <span class="k">true</span>)
+	<span class="k">if</span> !strings.<span class="f">Contains</span>(rec.Body.<span class="f">String</span>(), <span class="s">`&quot;status&quot;:&quot;failed&quot;`</span>) {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;GET = %s, want a failed batch&quot;</span>, rec.Body)
+	}
+	<span class="k">if</span> n := <span class="f">count</span>(t, db, <span class="s">&quot;select count(*) from evaluations where status &lt;&gt; 'pending'&quot;</span>); n != <span class="n">0</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;%d evaluations changed, want none&quot;</span>, n)
+	}
+}
+
+<span class="k">func</span> <span class="f">TestAnUnfinishedBatchIsResumed</span>(t *testing.T) {
+	db := <span class="f">testDB</span>(t)
+	_, run := <span class="f">newTestServer</span>(t, db, <span class="f">fakeAnalysis</span>(t, http.StatusOK, okAnalysis))
+	_, err := db.<span class="f">ExecContext</span>(context.<span class="f">Background</span>(),
+		<span class="s">&quot;insert into analysis_batches (reference, evaluation_ids, status, total) values ('cut-off', '{1042,1045}', 'running', 2)&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		t.<span class="f">Fatal</span>(err)
+	}
+
+	<span class="k">if</span> err := run.<span class="f">resume</span>(context.<span class="f">Background</span>()); err != <span class="k">nil</span> {
+		t.<span class="f">Fatalf</span>(<span class="s">&quot;resume: %v&quot;</span>, err)
+	}
+	run.running.<span class="f">Wait</span>()
+
+	<span class="k">if</span> n := <span class="f">count</span>(t, db, <span class="s">&quot;select count(*) from analysis_batches where status = 'done' and analysed = 2&quot;</span>); n != <span class="n">1</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;the cut-off batch was not finished&quot;</span>)
+	}
+}
+
+<span class="k">func</span> <span class="f">TestEveryBatchRouteNeedsTheKey</span>(t *testing.T) {
+	db := <span class="f">testDB</span>(t)
+	s, _ := <span class="f">newTestServer</span>(t, db, <span class="f">fakeAnalysis</span>(t, http.StatusOK, okAnalysis))
+
+	<span class="k">for</span> _, route := <span class="k">range</span> []<span class="k">struct</span>{ method, path <span class="k">string</span> }{{<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;/api/batches&quot;</span>}, {<span class="s">&quot;GET&quot;</span>, <span class="s">&quot;/api/batches/1&quot;</span>}} {
+		<span class="k">if</span> rec := <span class="f">call</span>(t, s, route.method, route.path, <span class="s">&quot;{}&quot;</span>, <span class="k">false</span>); rec.Code != http.StatusUnauthorized {
+			t.<span class="f">Errorf</span>(<span class="s">&quot;%s %s without a key = %d, want 401&quot;</span>, route.method, route.path, rec.Code)
+		}
+	}
+}</code></pre>
+</div><div class="output"><span>$ go test -v -run Test(ABatch|ARetry|TheAPI|AnUnfinished|EveryBatch)</span><pre><code><span class="t">=== RUN   TestABatchIsAnalysedAndSaved</span>
+<span class="g">--- PASS: TestABatchIsAnalysedAndSaved (0.03s)</span>
+<span class="t">=== RUN   TestARetryDoesNotStartASecondBatch</span>
+<span class="g">--- PASS: TestARetryDoesNotStartASecondBatch (0.04s)</span>
+<span class="t">=== RUN   TestTheAPIBeingDownSavesNothing</span>
+<span class="g">--- PASS: TestTheAPIBeingDownSavesNothing (0.64s)</span>
+<span class="t">=== RUN   TestAnUnfinishedBatchIsResumed</span>
+<span class="g">--- PASS: TestAnUnfinishedBatchIsResumed (0.04s)</span>
+<span class="t">=== RUN   TestEveryBatchRouteNeedsTheKey</span>
+<span class="g">--- PASS: TestEveryBatchRouteNeedsTheKey (0.03s)</span>
+<span class="g">PASS</span>
+<span class="g">ok  	github.com/you/analysis-service	0.785s</span></code></pre></div><p>Five tests: a batch saved end to end, a retry and a conflict, the API down saving nothing, a cut-off batch resumed, and the key on every route. Each one starts from the same empty schema, so they can run in any order.</p><p>Run them with <code>TEST_DATABASE_URL=postgres://…/nordic_test go test ./...</code>, and in CI with a Postgres service container. <code>go test</code> alone, without the variable, skips them and still runs the unit tests.</p></div></div></section>
+<section id="two-bugs-the-tests-catch"><h2>Two bugs the tests catch</h2><div class="blocks"><div class="block"><h3>3. “The retry check is not needed”</h3><p>A refactor drops the <code>if !created</code> block from <code>storeBatch</code>, because “<code>createBatch</code> already handles the duplicate”. It compiles, and every manual test of a single click still works:</p><div class="output failed"><span>$ go test -run TestARetry</span><pre><code><span class="e">--- FAIL: TestARetryDoesNotStartASecondBatch (0.05s)</span>
+    integration_test.go:115: codes = 202, 202, 202; want 202, 200, 409
+<span class="e">FAIL</span>
+<span class="e">exit status 1</span>
+<span class="e">FAIL	github.com/you/analysis-service	0.054s</span></code></pre></div><p>The retry and the conflict both got 202 and started the batch again, the second time with the old ids. Only one batch row exists, so a test that counted rows alone would pass; the status codes give it away. <code>createBatch</code> stores the batch once, but the <b>decision</b> about what a duplicate means lives in the handler.</p></div><div class="block"><h3>4. “A batch with no results is still a result”</h3><p>Someone removes the “API is down” check from the runner, so that every batch ends as <code>done</code>:</p><div class="output failed"><span>$ go test -run TestTheAPI</span><pre><code><span class="e">--- FAIL: TestTheAPIBeingDownSavesNothing (0.64s)</span>
+    integration_test.go:131: GET = {&quot;id&quot;:1,&quot;reference&quot;:&quot;r1&quot;,&quot;status&quot;:&quot;done&quot;,&quot;total&quot;:2,&quot;analysed&quot;:0,&quot;failed&quot;:2,&quot;error&quot;:null,&quot;failures&quot;:[{&quot;evaluation_id&quot;:1042,&quot;reason&quot;:&quot;analysis API answered 503 Service Unavailable&quot;,&quot;retryable&quot;:true},{&quot;evaluation_id&quot;:1045,&quot;reason&quot;:&quot;analysis API answered 503 Service Unavailable&quot;,&quot;retryable&quot;:true}]}, want a failed batch
+<span class="e">FAIL</span>
+<span class="e">exit status 1</span>
+<span class="e">FAIL	github.com/you/analysis-service	0.648s</span></code></pre></div><p>The batch is <code>done</code> with 0 analysed and 2 retryable failures. Laravel would retry the two evaluations once with <code>-retry</code> and give up, while the right answer was to fail the batch and let the user try again when the API is back. The test states the rule, so the next refactor cannot quietly remove it.</p></div></div></section>
+<section id="the-service-exit-check"><h2>The service exit check</h2><p>Before Week 6, your service from <a href="../34-service/">the build day</a> must pass every line of this table.</p><div class="blocks"><div class="block"><div class="tablewrap"><table><thead><tr><th scope="col">Check</th><th scope="col">How</th></tr></thead>
+<tbody><tr><th scope="row">The integration tests pass against a fresh database</th><td><code>TEST_DATABASE_URL=… go test -race ./...</code></td></tr><tr><th scope="row">No test sleeps</th><td>Search the tests for <code>time.Sleep</code>: wait on the work itself.</td></tr><tr><th scope="row">A retried POST never starts a second batch</th><td>The retry test, and the unique index in the migration.</td></tr><tr><th scope="row">Ctrl-C while a batch runs loses nothing</th><td>Start a batch against a slow fake API, stop the service, start it again: the batch finishes.</td></tr><tr><th scope="row">Every 5xx is logged with its cause; the client sees only <code>Server Error</code></th><td>Break the database URL after startup and request a batch.</td></tr><tr><th scope="row">The service refuses to start without a long enough key</th><td>Run it with <code>SERVICE_API_KEY=short</code>.</td></tr><tr><th scope="row"><code>gofmt -l .</code>, <code>go vet ./...</code> and <code>staticcheck ./...</code> print nothing</th><td>Run all three.</td></tr></tbody></table></div></div></div></section>
+<section id="php" class="laravel"><h2>Coming from Laravel’s feature tests</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">tests/Feature/AnalysisBatchTest.php</span></div>
+<pre class="code"><code>&lt;?php
+<span class="k">use</span> <span class="t">RefreshDatabase</span>;
+
+<span class="k">public</span> <span class="k">function</span> <span class="f">test_a_retry_does_not_start_a_second_batch</span>(): <span class="k">void</span>
+{
+    <span class="t">Queue</span>::<span class="f">fake</span>();
+    <span class="k">$this</span>-&gt;<span class="f">postJson</span>(<span class="s">'/api/batches'</span>, [<span class="s">'reference'</span> =&gt; <span class="s">'r1'</span>, <span class="s">'evaluation_ids'</span> =&gt; [<span class="n">1042</span>]])-&gt;<span class="f">assertAccepted</span>();
+    <span class="k">$this</span>-&gt;<span class="f">postJson</span>(<span class="s">'/api/batches'</span>, [<span class="s">'reference'</span> =&gt; <span class="s">'r1'</span>, <span class="s">'evaluation_ids'</span> =&gt; [<span class="n">1042</span>]])-&gt;<span class="f">assertOk</span>();
+    <span class="k">$this</span>-&gt;<span class="f">assertDatabaseCount</span>(<span class="s">'analysis_batches'</span>, <span class="n">1</span>);
+}</code></pre>
+</div><p><code>RefreshDatabase</code> is <code>testDB</code>, <code>postJson</code> is <code>call</code> with a recorder, <code>Queue::fake()</code> is the fake analysis API, and waiting for the queue is <code>run.running.Wait()</code>. The Go version has no framework magic to learn, and no global state between tests: each one builds its own service from its own parts.</p></div></div></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>Integration tests run the real routes against a fresh database, and wait on the work, never on a timer.</li></ul>
+<button type="button" class="donebtn" data-scene="35" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Week 6 starts Laravel Go: Laravel’s own framework for Go, the CLI, and the shape of a new application.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../34-service/"><small>← Week 5 · Day 6</small>Build the service</a>
+<span class="soon"><small>Week 6 · Day 1, coming soon</small>Laravel Go: install and the shape of an app</span>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":true,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":true,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":true,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":true,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":true,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":true,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":true,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":true,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":true,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":true,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":true,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":true,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":true,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":true,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>
