@@ -23,4 +23,11 @@
   <url><loc>https://sha-hin.github.io/go-playbook/19-closures-slices/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://sha-hin.github.io/go-playbook/20-csv2json/</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://sha-hin.github.io/go-playbook/21-checkpoint-3/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/22-goroutines/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/23-channels/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/24-context-http/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/25-database/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/26-errgroup-pools/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/27-worker/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/28-checkpoint-4/</loc><lastmod>2026-12-03</lastmod></url>
 </urlset>

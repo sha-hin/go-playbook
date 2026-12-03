@@ -23,4 +23,11 @@ export default {
   19: ['A closure shares the variables it uses; give each closure its own value by making it in a function that takes the value as a parameter.', 'Sort with `slices.SortFunc` and `cmp.Compare`, and always end with a tie-breaker.', 'Get sorted map keys with `slices.Sorted(maps.Keys(m))`.'],
   20: ['A file you write is closed with its error checked; a file you read can be closed with `defer`.', 'Measure before you rewrite: the speed-up has to pay for a second language in the stack.'],
   21: ['Data bugs do not crash: compare exact output in tests, flush every writer, and match JSON names exactly.'],
+  22: ['Every goroutine has someone waiting for it: start with `wg.Go`, end with `wg.Wait`.', 'Two goroutines never touch the same variable without a `sync.Mutex`; better, give each its own slot of a pre-sized slice.'],
+  23: ['Only the sender closes a channel, after its last send; receivers `range` until it is closed.', 'Receive as many results as you started goroutines, or give the channel a buffer, so no goroutine waits forever.', 'Write `chan<-` and `<-chan` in signatures.'],
+  24: ['Close every response body, and check `StatusCode` yourself: a 404 or a 503 is not an `err`.', 'Never use the default client without a timeout; give each job one `context.WithTimeout` and pass `ctx` to every call.', 'Retry only timeouts, connection errors, 429 and 5xx, with backoff, inside the deadline.'],
+  25: ['One `*sql.DB` pool per program, capped with `SetMaxOpenConns`, every call with `Context`.', 'Always `$1` placeholders, never `fmt.Sprintf` into SQL.', '`defer rows.Close()`, check `rows.Err()`, and scan nullable columns into pointers.', 'A batch of writes is one transaction with `defer tx.Rollback()`.'],
+  26: ['Use errgroup for tasks that can fail; `WithContext` stops the others, `SetLimit` protects the service you call.', 'A failure that must not stop the batch is recorded in its slot, not returned.', 'Run tests with `-race` in CI, always.'],
+  27: ['A worker’s contract is its exit codes: 0 done, 3 partly done, 2 do not retry, 1 retry later.', 'Results on stdout, logs on stderr, and nothing saved unless the whole batch can be.'],
+  28: ['A `ctx` parameter that is never passed on is a deadline nobody enforces.'],
 };

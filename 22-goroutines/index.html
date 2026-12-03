@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Goroutines and WaitGroup: Go for PHP developers, week 4 day 1 | Go Playbook</title>
+<meta name="description" content="Week 4, Day 1 of Go for PHP developers: goroutines started with go, waiting for them with sync.WaitGroup and its Go method, measuring with time, a data race on a shared counter, sync.Mutex, and writing results by index.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/22-goroutines/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Goroutines and WaitGroup: Go for PHP developers, week 4 day 1 | Go Playbook">
+<meta property="og:description" content="Week 4, Day 1 of Go for PHP developers: goroutines started with go, waiting for them with sync.WaitGroup and its Go method, measuring with time, a data race on a shared counter, sync.Mutex, and writing results by index.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/22-goroutines/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Goroutines and WaitGroup: Go for PHP developers, week 4 day 1 | Go Playbook">
+<meta name="twitter:description" content="Week 4, Day 1 of Go for PHP developers: goroutines started with go, waiting for them with sync.WaitGroup and its Go method, measuring with time, a data race on a shared counter, sync.Mutex, and writing results by index.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 4, Day 1: Goroutines and WaitGroup","description":"Week 4, Day 1 of Go for PHP developers: goroutines started with go, waiting for them with sync.WaitGroup and its Go method, measuring with time, a data race on a shared counter, sync.Mutex, and writing results by index.","url":"https://sha-hin.github.io/go-playbook/22-goroutines/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/22-goroutines/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["goroutines","go","sync.WaitGroup","sync.Mutex","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 4, Day 1: Goroutines and WaitGroup","item":"https://sha-hin.github.io/go-playbook/22-goroutines/"}]}]}</script>
+</head>
+<body data-page="22-goroutines" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 4 · Concurrency and plugging into Laravel › Day 1 · lesson 22 of 42 · 20 min reading + 60 min practice</p>
+<h1>Goroutines and WaitGroup</h1>
+<p class="subtitle">Run work at the same time with go, and wait for all of it with a WaitGroup.</p>
+<p class="tags"><span class="ptag">goroutines</span><span class="ptag">go</span><span class="ptag">sync.WaitGroup</span><span class="ptag">sync.Mutex</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#starting-goroutines">Starting goroutines</a></li><li><a href="#sharing-data">Sharing data</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>A PHP request runs one thing at a time. To do three slow things at once, a Laravel app queues three jobs and runs three workers. In Go you write <code>go</code> in front of a function call, and it runs at the same time as the rest of the program, in the same process. That is a <b>goroutine</b>.</p><p>Goroutines are cheap: a program can run thousands of them. Today: starting them, waiting for them, measuring the time it saves, and the bug that appears the moment two goroutines touch the same variable.</p></section>
+<section id="starting-goroutines"><h2>Starting goroutines</h2><div class="blocks"><div class="block"><h3>1. go starts a goroutine, and main does not wait</h3><p><code>go sendReminder(id)</code> starts the call and moves on at once. Here <code>main</code> reaches its end before any reminder is sent:</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">sendReminder</span>(bookingID <span class="k">int</span>) {
+	fmt.<span class="f">Println</span>(<span class="s">&quot;reminder sent for&quot;</span>, bookingID)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">for</span> _, id := <span class="k">range</span> []<span class="k">int</span>{<span class="n">1042</span>, <span class="n">1043</span>, <span class="n">1044</span>} {
+		<span class="k">go</span> <span class="f">sendReminder</span>(id)
+	}
+	fmt.<span class="f">Println</span>(<span class="s">&quot;main is done&quot;</span>)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>main is done</code></pre></div><p>When <code>main</code> returns, the program ends, and every goroutine still running is stopped mid-way. A goroutine nobody waits for is work that may or may not happen, which in production means reminders that are sometimes not sent.</p></div><div class="block"><h3>2. sync.WaitGroup waits for all of them</h3><p>A <code>sync.WaitGroup</code> tracks a group of goroutines. <code>wg.Go(f)</code> starts <code>f</code> in a goroutine of the group, and <code>wg.Wait()</code> blocks until every one of them has returned.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;sync&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">sendReminder</span>(bookingID <span class="k">int</span>) {
+	fmt.<span class="f">Println</span>(<span class="s">&quot;reminder sent for&quot;</span>, bookingID)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> wg sync.WaitGroup
+	<span class="k">for</span> _, id := <span class="k">range</span> []<span class="k">int</span>{<span class="n">1042</span>, <span class="n">1043</span>, <span class="n">1044</span>} {
+		wg.<span class="f">Go</span>(<span class="k">func</span>() {
+			<span class="f">sendReminder</span>(id)
+		})
+	}
+	wg.<span class="f">Wait</span>()
+	fmt.<span class="f">Println</span>(<span class="s">&quot;all reminders sent&quot;</span>)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>reminder sent for 1044
+reminder sent for 1042
+reminder sent for 1043
+all reminders sent</code></pre></div><p>The three lines came out in an order nobody chose: the goroutines run independently, and each run of the program may print them differently. <code>id</code> is safe to use inside the closure because each loop round has its own variable (<a href="../19-closures-slices/">the closures lesson</a>).</p><p><code>wg.Go</code> is new in Go 1.25. Older code does the same with three calls, and you will see it everywhere: <code>wg.Add(1)</code> before starting, <code>go func() { defer wg.Done(); … }()</code>, and <code>wg.Wait()</code>. Forgetting the <code>Add</code> or the <code>Done</code> is a classic bug that <code>wg.Go</code> makes impossible.</p></div><div class="block"><h3>3. Measuring the time it saves</h3><p>Three calls of 100 ms each, one after another, then at the same time. <code>time.Now()</code> is the current time, and <code>time.Since(start)</code> the time passed since then, a <code>time.Duration</code>.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;sync&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+)
+
+<span class="c">// fetchRates stands in for a call to a channel manager's API that takes about 100 ms.</span>
+<span class="k">func</span> <span class="f">fetchRates</span>(property <span class="k">string</span>) {
+	time.<span class="f">Sleep</span>(<span class="n">100</span> * time.Millisecond)
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	properties := []<span class="k">string</span>{<span class="s">&quot;nyhavn&quot;</span>, <span class="s">&quot;vesterbro&quot;</span>, <span class="s">&quot;amager&quot;</span>}
+
+	start := time.<span class="f">Now</span>()
+	<span class="k">for</span> _, p := <span class="k">range</span> properties {
+		<span class="f">fetchRates</span>(p)
+	}
+	fmt.<span class="f">Println</span>(<span class="s">&quot;one after another:&quot;</span>, time.<span class="f">Since</span>(start).<span class="f">Round</span>(<span class="n">10</span>*time.Millisecond))
+
+	start = time.<span class="f">Now</span>()
+	<span class="k">var</span> wg sync.WaitGroup
+	<span class="k">for</span> _, p := <span class="k">range</span> properties {
+		wg.<span class="f">Go</span>(<span class="k">func</span>() { <span class="f">fetchRates</span>(p) })
+	}
+	wg.<span class="f">Wait</span>()
+	fmt.<span class="f">Println</span>(<span class="s">&quot;at the same time: &quot;</span>, time.<span class="f">Since</span>(start).<span class="f">Round</span>(<span class="n">10</span>*time.Millisecond))
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>one after another: 300ms
+at the same time:  100ms</code></pre></div><p><code>100 * time.Millisecond</code> is a <code>time.Duration</code>; durations print as <code>300ms</code>, <code>1.5s</code>. <code>Round</code> drops the microseconds that would change on every run.</p><p>Waiting is what goroutines are best at: while one waits for a network answer, a database or a disk, the others run. Three waits of 100 ms at the same time take 100 ms, on any number of cores. That is the kind of work Week 4 is about.</p></div></div></section>
+<section id="sharing-data"><h2>Sharing data</h2><div class="blocks"><div class="block"><h3>4. A data race</h3><p>Four goroutines add to the same counter, a million times each. The answer should be 4,000,000:</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;sync&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	processed := <span class="n">0</span>
+
+	<span class="k">var</span> wg sync.WaitGroup
+	<span class="k">for</span> <span class="k">range</span> <span class="n">4</span> {
+		wg.<span class="f">Go</span>(<span class="k">func</span>() {
+			<span class="k">for</span> <span class="k">range</span> <span class="n">1_000_000</span> {
+				processed++
+			}
+		})
+	}
+	wg.<span class="f">Wait</span>()
+
+	fmt.<span class="f">Println</span>(<span class="s">&quot;processed:&quot;</span>, processed)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>processed: 3507113</code></pre></div><p><code>for range 4</code> runs four times without a loop variable, and <code>1_000_000</code> is a million, written with underscores for reading.</p><p><code>processed++</code> is three steps: read the value, add one, write it back. When two goroutines read the same value at the same time, both write back the same result, and one addition is lost. That is a <b>data race</b>, and the total changes on every run. It compiles, <code>go vet</code> and staticcheck are quiet, and on a fast test it may even look right. <a href="../26-errgroup-pools/">The errgroup lesson</a> shows the tool that finds it.</p></div><div class="block"><h3>5. sync.Mutex</h3><p>A <code>sync.Mutex</code> lets one goroutine at a time into a piece of code. <code>Lock</code> waits until no one else holds it; <code>Unlock</code> lets the next one in.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;sync&quot;</span>
+)
+
+<span class="c">// Counter is safe to use from many goroutines at once.</span>
+<span class="k">type</span> <span class="t">Counter</span> <span class="k">struct</span> {
+	mu    sync.Mutex
+	value <span class="k">int</span>
+}
+
+<span class="k">func</span> (c *<span class="t">Counter</span>) <span class="f">Add</span>(n <span class="k">int</span>) {
+	c.mu.<span class="f">Lock</span>()
+	<span class="k">defer</span> c.mu.<span class="f">Unlock</span>()
+	c.value += n
+}
+
+<span class="k">func</span> (c *<span class="t">Counter</span>) <span class="f">Value</span>() <span class="k">int</span> {
+	c.mu.<span class="f">Lock</span>()
+	<span class="k">defer</span> c.mu.<span class="f">Unlock</span>()
+	<span class="k">return</span> c.value
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> processed <span class="t">Counter</span>
+
+	<span class="k">var</span> wg sync.WaitGroup
+	<span class="k">for</span> <span class="k">range</span> <span class="n">4</span> {
+		wg.<span class="f">Go</span>(<span class="k">func</span>() {
+			<span class="k">for</span> <span class="k">range</span> <span class="n">1_000_000</span> {
+				processed.<span class="f">Add</span>(<span class="n">1</span>)
+			}
+		})
+	}
+	wg.<span class="f">Wait</span>()
+
+	fmt.<span class="f">Println</span>(<span class="s">&quot;processed:&quot;</span>, processed.<span class="f">Value</span>())
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>processed: 4000000</code></pre></div><p>The mutex lives next to the data it protects, both unexported, and every method locks it. <code>defer c.mu.Unlock()</code> unlocks whatever way the method returns, the same habit as <code>defer file.Close()</code>.</p><p>The methods have pointer receivers, and the counter is never copied: a copied mutex is a second, unrelated lock. <code>go vet</code> reports a copied <code>sync.Mutex</code> when it sees one.</p></div><div class="block"><h3>6. Better: each goroutine writes its own slot</h3><p>The simplest safe design shares nothing that changes. Give each goroutine its own element of a slice, made with the final length up front, and read the slice only after <code>Wait</code>.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+	<span class="s">&quot;sync&quot;</span>
+)
+
+<span class="c">// wordCount stands in for slow work on one comment.</span>
+<span class="k">func</span> <span class="f">wordCount</span>(comment <span class="k">string</span>) <span class="k">int</span> {
+	<span class="k">return</span> <span class="f">len</span>(strings.<span class="f">Fields</span>(comment))
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	comments := []<span class="k">string</span>{<span class="s">&quot;Clear explanations, thank you&quot;</span>, <span class="s">&quot;Too fast&quot;</span>, <span class="s">&quot;The homework was useful&quot;</span>}
+
+	counts := <span class="f">make</span>([]<span class="k">int</span>, <span class="f">len</span>(comments))
+	<span class="k">var</span> wg sync.WaitGroup
+	<span class="k">for</span> i, comment := <span class="k">range</span> comments {
+		wg.<span class="f">Go</span>(<span class="k">func</span>() {
+			counts[i] = <span class="f">wordCount</span>(comment)
+		})
+	}
+	wg.<span class="f">Wait</span>()
+
+	fmt.<span class="f">Println</span>(counts)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>[4 2 4]</code></pre></div><p><code>strings.Fields</code> splits on whitespace. Every goroutine writes to a different index, so no two touch the same memory, and the results come out in the input’s order however the goroutines were scheduled. <code>wg.Wait()</code> also guarantees that <code>main</code> sees every write.</p><p>Writing to different elements of a slice is safe; <code>append</code> to a shared slice is not, and neither is writing to a shared map: a map written from two goroutines can crash the program.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">SendReminders.php</span></div>
+<pre class="code"><code>&lt;?php
+<span class="c">// One request, one thing at a time:</span>
+<span class="k">foreach</span> (<span class="v">$bookingIds</span> <span class="k">as</span> <span class="v">$id</span>) {
+    <span class="k">$this</span>-&gt;reminders-&gt;<span class="f">send</span>(<span class="v">$id</span>);          <span class="c">// 3 × 100 ms = 300 ms</span>
+}
+
+<span class="c">// At the same time, Laravel's way: separate processes.</span>
+<span class="t">Bus</span>::<span class="f">batch</span>(<span class="f">array_map</span>(<span class="k">fn</span> (<span class="v">$id</span>) =&gt; <span class="k">new</span> <span class="f">SendReminder</span>(<span class="v">$id</span>), <span class="v">$bookingIds</span>))-&gt;<span class="f">dispatch</span>();
+<span class="v">$results</span> = <span class="t">Concurrency</span>::<span class="f">run</span>([<span class="k">fn</span> () =&gt; <span class="v">$a</span>-&gt;<span class="f">fetch</span>(), <span class="k">fn</span> () =&gt; <span class="v">$b</span>-&gt;<span class="f">fetch</span>()]);</code></pre>
+</div><p>Laravel gets concurrency from processes: queue workers, <code>Concurrency::run</code> with forked child processes, or <code>Http::pool</code> for parallel HTTP. Each process has its own memory, so there are no data races, and each costs tens of megabytes and the time to start.</p><p>Goroutines share one process and its memory. That makes them cheap (a few kilobytes each) and fast to start, and it is exactly why the data race exists. In Go, sharing is the default and safety is your design.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>A Tour of Go: goroutines and sync.Mutex; Learn Go with Tests: Concurrency</small></summary>
+<div class="testbody"><p>In A Tour of Go, do <a href="https://go.dev/tour/concurrency/1">Goroutines</a> and <a href="https://go.dev/tour/concurrency/9">sync.Mutex</a>. Then <a href="https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/concurrency">Concurrency</a> in Learn Go with Tests: it speeds up a website checker with goroutines, and uses channels, which are next.</p><div class="blocks"><div class="block"><h3>Exercise: fetch three rates</h3><p>Change <code>fetchRates</code> from section 3 to return a price in cents for each property (any number), and collect the three prices into a slice in the input’s order, using one slot per goroutine. Print the total and how long it took. Then make one property’s call take 300 ms instead of 100: what is the total time now, and why?</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>Every goroutine has someone waiting for it: start with <code>wg.Go</code>, end with <code>wg.Wait</code>.</li><li>Two goroutines never touch the same variable without a <code>sync.Mutex</code>; better, give each its own slot of a pre-sized slice.</li></ul>
+<button type="button" class="donebtn" data-scene="22" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow: channels, to send values between goroutines, and select, to wait on several at once.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../21-checkpoint-3/"><small>← Week 3 · Day 7</small>Week 3 checkpoint</a>
+<a rel="next" href="../23-channels/"><small>Week 4 · Day 2 →</small>Channels and select</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":true,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":true,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":true,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":true,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":true,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":true,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":true,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

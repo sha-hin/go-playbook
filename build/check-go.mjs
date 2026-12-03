@@ -14,7 +14,8 @@
 //   deps (['github.com/jackc/pgx/v5 v5.7.6', …]: required modules; go mod tidy fills go.sum),
 //   files (other files of the same module: { 'parse.go': '...' }), fragment (not built: a piece of a file),
 //   lint: ['SA4006', …] for a block that knowingly upsets go vet or staticcheck (the lesson shows it),
-//   run: true | { args, stdin, files, env, exit, binary }:
+//   run: true | { args, stdin, files, env, exit, binary, goFlags }:
+//     goFlags: flags for go run itself, like ['-race'];
 //     go run . with the args; `binary: true` builds with go build first and runs ./<module>, so the
 //     real exit code shows (go run reports a non-zero exit as "exit status N" and exits 1 itself);
 //   test: true | { args, exit }: go test with the args, and its report is recorded;
@@ -142,7 +143,7 @@ for (const file of files) {
       const fd = openSync(outFile, 'w');
       const vars = { ...env, DATABASE_URL };
       for (const [k, v] of Object.entries(run.env || {})) { if (v === null) delete vars[k]; else vars[k] = v; }
-      const [cmd, args] = run.binary ? [join(dir, name), run.args || []] : ['go', ['run', '.', ...(run.args || [])]];
+      const [cmd, args] = run.binary ? [join(dir, name), run.args || []] : ['go', ['run', ...(run.goFlags || []), '.', ...(run.args || [])]];
       const exec = spawnSync(cmd, args, { cwd: dir, input: run.stdin ?? '', stdio: ['pipe', fd, fd], env: vars, timeout: 600_000 });
       closeSync(fd);
       const output = clean(readFileSync(outFile, 'utf8'));

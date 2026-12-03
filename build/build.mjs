@@ -190,7 +190,7 @@ function resultHtml(b) {
   if (r.output === undefined) return lint;
   const run = b.run === true ? {} : b.run;
   const quoteArg = a => (/[\s'"*?&|<>$]/.test(a) || a === '' ? `"${a}"` : a);
-  const cmd = [run.binary ? `$ ./${moduleBase(b)}` : '$ go run .', ...(run.args || []).map(quoteArg), ...(run.stdin !== undefined && run.showStdin ? [`< ${run.showStdin}`] : [])].join(' ');
+  const cmd = [run.binary ? `$ ./${moduleBase(b)}` : ['$ go run', ...(run.goFlags || []), '.'].join(' '), ...(run.args || []).map(quoteArg), ...(run.stdin !== undefined && run.showStdin ? [`< ${run.showStdin}`] : [])].join(' ');
   const text = r.output;
   const input = run.showStdin && run.stdin !== undefined ? outputBox(run.showStdin, esc(run.stdin), 'input') : '';
   const exit = run.binary && r.exit ? `\n<span class="exit">exit code ${r.exit}</span>` : '';

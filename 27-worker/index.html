@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Build the Laravel worker: Go for PHP developers, week 4 day 6 | Go Playbook</title>
+<meta name="description" content="Build day: a Go worker for a Laravel app. A queued job sends a batch of evaluation ids as JSON on stdin; Go loads their answers from Postgres, calls an analysis API concurrently with errgroup, writes every result in one transaction, and reports done, partly done or failed with exit codes Laravel acts on.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/27-worker/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Build the Laravel worker: Go for PHP developers, week 4 day 6 | Go Playbook">
+<meta property="og:description" content="Build day: a Go worker for a Laravel app. A queued job sends a batch of evaluation ids as JSON on stdin; Go loads their answers from Postgres, calls an analysis API concurrently with errgroup, writes every result in one transaction, and reports done, partly done or failed with exit codes Laravel acts on.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/27-worker/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Build the Laravel worker: Go for PHP developers, week 4 day 6 | Go Playbook">
+<meta name="twitter:description" content="Build day: a Go worker for a Laravel app. A queued job sends a batch of evaluation ids as JSON on stdin; Go loads their answers from Postgres, calls an analysis API concurrently with errgroup, writes every result in one transaction, and reports done, partly done or failed with exit codes Laravel acts on.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 4, Day 6: Build the Laravel worker","description":"Build day: a Go worker for a Laravel app. A queued job sends a batch of evaluation ids as JSON on stdin; Go loads their answers from Postgres, calls an analysis API concurrently with errgroup, writes every result in one transaction, and reports done, partly done or failed with exit codes Laravel acts on.","url":"https://sha-hin.github.io/go-playbook/27-worker/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/27-worker/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["goroutines","database/sql","Process facade","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 4, Day 6: Build the Laravel worker","item":"https://sha-hin.github.io/go-playbook/27-worker/"}]}]}</script>
+</head>
+<body data-page="27-worker" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 4 · Concurrency and plugging into Laravel › Day 6 · lesson 27 of 42 · 1 h 5 min reading + 2–3 h practice</p>
+<h1>Build the Laravel worker</h1>
+<p class="subtitle">An artisan command queues a batch, the Go worker processes it concurrently and writes results in one transaction.</p>
+<p class="tags"><span class="ptag">goroutines</span><span class="ptag">database/sql</span><span class="ptag">Process facade</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#task">The task</a></li><li><a href="#the-design">The design</a></li><li><a href="#the-tables-as-laravel-creates-them">The tables, as Laravel creates them</a></li><li><a href="#step-1-the-job-the-output-and-the-config">Step 1: the job, the output and the config</a></li><li><a href="#step-2-the-database">Step 2: the database</a></li><li><a href="#step-3-the-analysis-api-client">Step 3: the analysis API client</a></li><li><a href="#step-4-the-run">Step 4: the run</a></li><li><a href="#step-5-main">Step 5: main</a></li><li><a href="#run-it-the-four-outcomes">Run it: the four outcomes</a></li><li><a href="#and-when-the-setup-is-wrong">And when the setup is wrong</a></li><li><a href="#the-laravel-side">The Laravel side</a></li><li><a href="#deploy">Deploy</a></li><li><a href="#php">What changed, and what did not</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>This week’s tool is Go doing one heavy job inside a Laravel system, with Laravel still in charge of the queue, the retries and the users. It joins every lesson of the week, goroutines, context, the HTTP client, Postgres and errgroup, into one binary of about 450 lines.</p><p>The Go side was built and run here for real, against Postgres 16 and the Laravel-style API on <code>127.0.0.1:8000</code>. The PHP side is syntax-checked with <code>php -l</code> but not executed on this machine.</p></section>
+<section class="incident task" id="task" aria-label="The task">
+<p class="inc-head"><span class="inc-dot" aria-hidden="true"></span>#data<span class="inc-when">Thursday 10:15</span></p>
+<p class="inc-msg"><span class="inc-who">Sara · data</span>The nightly analysis job takes 3 hours now. For each evaluation it loads the answers, sends the comments to the analysis API, and saves the counts, <b>one evaluation at a time</b>, because each call waits about 100 ms and PHP waits with it.</p><p class="inc-msg"><span class="inc-who">Omar · backend</span>Keep the queue, the retries and the dashboard in Laravel. Give me a binary that takes a batch of ids, does the waiting in parallel, and either saves the whole batch or nothing. And it must tell the job apart: “API down, try later” is not the same as “these 3 evaluations have no answers”.</p>
+</section>
+<section id="the-design"><h2>The design</h2><p>One job, start to finish:</p><div class="blocks"><div class="block"><div class="tablewrap"><table><thead><tr><th scope="col">Step</th><th scope="col">Where</th><th scope="col">Lesson</th></tr></thead>
+<tbody><tr><th scope="row">Pick pending evaluations, split into batches of 200, queue one job each</th><td>Laravel: artisan command</td><td></td></tr><tr><th scope="row">Run the binary, send <code>{&quot;evaluation_ids&quot;: […]}</code> on stdin</th><td>Laravel: queued job, <code>Process</code></td><td></td></tr><tr><th scope="row">Check the config, load every answer of the batch in two queries</th><td>Go</td><td><a href="../25-database/">Postgres</a></td></tr><tr><th scope="row">Call the analysis API for each evaluation, 8 at a time, with retries</th><td>Go</td><td><a href="../24-context-http/">context and HTTP</a>, <a href="../26-errgroup-pools/">errgroup</a></td></tr><tr><th scope="row">Save every result in <b>one</b> transaction</th><td>Go</td><td><a href="../25-database/">Postgres</a></td></tr><tr><th scope="row">Print the result as JSON; exit 0, 1, 2 or 3</th><td>Go</td><td><a href="../15-json/">JSON</a></td></tr><tr><th scope="row">Retry the job, or requeue only the retryable ids, or fail it</th><td>Laravel: queued job</td><td></td></tr></tbody></table></div><p>Two queries for the whole batch, not two per evaluation: <code>where evaluation_id = any($1)</code> with the slice of ids bound as one Postgres array. The 3-hour job was mostly waiting; this one waits for 8 calls at a time.</p></div><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">worker/</span></div>
+<pre class="code"><code><span class="t">worker/</span>
+<span class="c">├──</span> go.mod            <span class="c">(module github.com/you/worker)</span>
+<span class="c">├──</span> main.go           <span class="c">(logs, stdin → run → stdout, exit codes)</span>
+<span class="c">├──</span> config.go         <span class="c">(DATABASE_URL, ANALYSIS_URL, WORKER_CONCURRENCY)</span>
+<span class="c">├──</span> job.go            <span class="c">(Job in, Output out)</span>
+<span class="c">├──</span> db.go             <span class="c">(load answers, save results in one transaction)</span>
+<span class="c">├──</span> analysis.go       <span class="c">(the analysis API client, with retries)</span>
+<span class="c">├──</span> process.go        <span class="c">(group, analyse concurrently, decide, save)</span>
+<span class="c">└──</span> process_test.go</code></pre>
+</div></div></div></section>
+<section id="the-tables-as-laravel-creates-them"><h2>The tables, as Laravel creates them</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">database/migrations/2026_11_02_000000_create_evaluations_tables.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Database</span>\<span class="t">Migrations</span>\<span class="t">Migration</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Database</span>\<span class="t">Schema</span>\<span class="t">Blueprint</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Support</span>\<span class="t">Facades</span>\<span class="t">Schema</span>;
+
+<span class="k">return</span> <span class="k">new</span> <span class="k">class</span> <span class="k">extends</span> <span class="t">Migration</span>
+{
+    <span class="k">public</span> <span class="k">function</span> <span class="f">up</span>(): <span class="k">void</span>
+    {
+        <span class="t">Schema</span>::<span class="f">create</span>(<span class="s">'evaluations'</span>, <span class="k">function</span> (<span class="t">Blueprint</span> <span class="v">$table</span>) {
+            <span class="v">$table</span>-&gt;<span class="f">id</span>();
+            <span class="v">$table</span>-&gt;<span class="f">string</span>(<span class="s">'school'</span>);
+            <span class="v">$table</span>-&gt;<span class="f">string</span>(<span class="s">'status'</span>, <span class="n">20</span>)-&gt;<span class="f">default</span>(<span class="s">'pending'</span>);   <span class="c">// pending → analysed</span>
+            <span class="v">$table</span>-&gt;<span class="f">integer</span>(<span class="s">'average_tenths'</span>)-&gt;<span class="f">nullable</span>();
+            <span class="v">$table</span>-&gt;<span class="f">integer</span>(<span class="s">'positive'</span>)-&gt;<span class="f">nullable</span>();
+            <span class="v">$table</span>-&gt;<span class="f">integer</span>(<span class="s">'negative'</span>)-&gt;<span class="f">nullable</span>();
+            <span class="v">$table</span>-&gt;<span class="f">integer</span>(<span class="s">'neutral'</span>)-&gt;<span class="f">nullable</span>();
+            <span class="v">$table</span>-&gt;<span class="f">timestamp</span>(<span class="s">'analysed_at'</span>)-&gt;<span class="f">nullable</span>();
+            <span class="v">$table</span>-&gt;<span class="f">timestamps</span>();
+        });
+
+        <span class="t">Schema</span>::<span class="f">create</span>(<span class="s">'answers'</span>, <span class="k">function</span> (<span class="t">Blueprint</span> <span class="v">$table</span>) {
+            <span class="v">$table</span>-&gt;<span class="f">id</span>();
+            <span class="v">$table</span>-&gt;<span class="f">foreignId</span>(<span class="s">'evaluation_id'</span>)-&gt;<span class="f">constrained</span>();
+            <span class="v">$table</span>-&gt;<span class="f">string</span>(<span class="s">'question'</span>, <span class="n">20</span>);
+            <span class="v">$table</span>-&gt;<span class="f">smallInteger</span>(<span class="s">'score'</span>);
+            <span class="v">$table</span>-&gt;<span class="f">text</span>(<span class="s">'comment'</span>)-&gt;<span class="f">nullable</span>();
+        });
+    }
+};</code></pre>
+</div><p>The sample data: five evaluations. 1042, 1043 and 1045 have answers with comments, one of them in Arabic; 1044 has no answers; 1046 has one answer without a comment.</p></div></div></section>
+<section id="step-1-the-job-the-output-and-the-config"><h2>Step 1: the job, the output and the config</h2><div class="blocks"><div class="block"><p>The contract with Laravel, as types. Ids are <code>int64</code> because they are Postgres <code>bigint</code>s. Each <code>Failed</code> entry says whether it is <code>Retryable</code>, so Laravel can send those evaluations again without resending the rest. v2 writes an empty <code>Failed</code> slice as <code>[]</code>, never <code>null</code>, so the PHP side never needs <code>?? []</code>.</p><div class="codebox">
+<div class="filehead"><span class="path">worker/job.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="c">// Job is what Laravel sends on stdin.</span>
+<span class="k">type</span> <span class="t">Job</span> <span class="k">struct</span> {
+	EvaluationIDs []<span class="k">int64</span> <span class="s">`json:&quot;evaluation_ids&quot;`</span>
+}
+
+<span class="c">// Output is what Laravel reads from stdout: one JSON document.</span>
+<span class="k">type</span> <span class="t">Output</span> <span class="k">struct</span> {
+	Analysed []<span class="t">Analysed</span> <span class="s">`json:&quot;analysed&quot;`</span>
+	Failed   []<span class="t">Failed</span>   <span class="s">`json:&quot;failed&quot;`</span>
+}
+
+<span class="c">// Analysed is one evaluation's result, as saved.</span>
+<span class="k">type</span> <span class="t">Analysed</span> <span class="k">struct</span> {
+	ID            <span class="k">int64</span> <span class="s">`json:&quot;id&quot;`</span>
+	AverageTenths <span class="k">int</span>   <span class="s">`json:&quot;average_tenths&quot;`</span>
+	Positive      <span class="k">int</span>   <span class="s">`json:&quot;positive&quot;`</span>
+	Negative      <span class="k">int</span>   <span class="s">`json:&quot;negative&quot;`</span>
+	Neutral       <span class="k">int</span>   <span class="s">`json:&quot;neutral&quot;`</span>
+}
+
+<span class="c">// Failed is an evaluation that was not analysed, and why.</span>
+<span class="k">type</span> <span class="t">Failed</span> <span class="k">struct</span> {
+	ID     <span class="k">int64</span>  <span class="s">`json:&quot;id&quot;`</span>
+	Reason <span class="k">string</span> <span class="s">`json:&quot;reason&quot;`</span>
+	<span class="c">// Retryable is true when sending this evaluation again later may work (the analysis API was down).</span>
+	Retryable <span class="k">bool</span> <span class="s">`json:&quot;retryable&quot;`</span>
+}</code></pre>
+</div></div><div class="block"><p>Config from the environment, checked once before any work. <code>os.LookupEnv</code> tells “not set” (use the default) from “set to something” (validate it). <code>ANALYSIS_URL</code> is required: there is no sensible default for a production API. <code>if c.DatabaseURL, err = required(…); err != nil</code> assigns two existing variables in the <code>if</code>’s short statement.</p><div class="codebox">
+<div class="filehead"><span class="path">worker/config.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strconv&quot;</span>
+	<span class="s">&quot;strings&quot;</span>
+)
+
+<span class="c">// Config is everything the worker needs from its environment, checked once at startup. Laravel</span>
+<span class="c">// passes its own environment to the process, so these can live in Laravel's .env.</span>
+<span class="k">type</span> <span class="t">Config</span> <span class="k">struct</span> {
+	DatabaseURL <span class="k">string</span>
+	AnalysisURL <span class="k">string</span>
+	Concurrency <span class="k">int</span>
+}
+
+<span class="k">func</span> <span class="f">configFromEnv</span>() (Config, <span class="k">error</span>) {
+	<span class="k">var</span> c <span class="t">Config</span>
+	<span class="k">var</span> err <span class="k">error</span>
+	<span class="k">if</span> c.DatabaseURL, err = <span class="f">required</span>(<span class="s">&quot;DATABASE_URL&quot;</span>); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Config</span>{}, err
+	}
+	<span class="k">if</span> c.AnalysisURL, err = <span class="f">required</span>(<span class="s">&quot;ANALYSIS_URL&quot;</span>); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Config</span>{}, err
+	}
+	c.Concurrency = <span class="n">8</span>
+	<span class="k">if</span> value, ok := os.<span class="f">LookupEnv</span>(<span class="s">&quot;WORKER_CONCURRENCY&quot;</span>); ok {
+		n, err := strconv.<span class="f">Atoi</span>(strings.<span class="f">TrimSpace</span>(value))
+		<span class="k">if</span> err != <span class="k">nil</span> || n &lt; <span class="n">1</span> || n &gt; <span class="n">64</span> {
+			<span class="k">return</span> <span class="t">Config</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;WORKER_CONCURRENCY must be a whole number from 1 to 64, got %q&quot;</span>, value)
+		}
+		c.Concurrency = n
+	}
+	<span class="k">return</span> c, <span class="k">nil</span>
+}
+
+<span class="k">func</span> <span class="f">required</span>(name <span class="k">string</span>) (<span class="k">string</span>, <span class="k">error</span>) {
+	value := strings.<span class="f">TrimSpace</span>(os.<span class="f">Getenv</span>(name))
+	<span class="k">if</span> value == <span class="s">&quot;&quot;</span> {
+		<span class="k">return</span> <span class="s">&quot;&quot;</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;%s is not set&quot;</span>, name)
+	}
+	<span class="k">return</span> value, <span class="k">nil</span>
+}</code></pre>
+</div></div></div></section>
+<section id="step-2-the-database"><h2>Step 2: the database</h2><div class="blocks"><div class="block"><p><code>load</code> runs two queries for the whole batch. <code>= any($1)</code> with a <code>[]int64</code> argument is how Postgres takes a list: pgx sends the slice as one array parameter, so 200 ids are still one query and still safe from injection.</p><p><code>save</code> is the transaction from <a href="../25-database/">the Postgres lesson</a>: one <code>update</code> per result, <code>Commit</code> at the end. If any update fails, the function returns before the commit, and the deferred <code>Rollback</code> undoes every earlier update in the batch.</p><div class="codebox">
+<div class="filehead"><span class="path">worker/db.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;database/sql&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+)
+
+<span class="c">// Answer is one answer, as Laravel stored it.</span>
+<span class="k">type</span> <span class="t">Answer</span> <span class="k">struct</span> {
+	EvaluationID <span class="k">int64</span>
+	Score        <span class="k">int</span>
+	Comment      *<span class="k">string</span>
+}
+
+<span class="c">// load returns the ids among ids that exist, and all their answers, in two queries.</span>
+<span class="k">func</span> <span class="f">load</span>(ctx context.Context, db *sql.DB, ids []<span class="k">int64</span>) (<span class="k">map</span>[<span class="k">int64</span>]<span class="k">bool</span>, []<span class="t">Answer</span>, <span class="k">error</span>) {
+	rows, err := db.<span class="f">QueryContext</span>(ctx, <span class="s">&quot;select id from evaluations where id = any($1)&quot;</span>, ids)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="k">nil</span>, <span class="k">nil</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;loading evaluations: %w&quot;</span>, err)
+	}
+	<span class="k">defer</span> rows.<span class="f">Close</span>()
+	known := <span class="k">map</span>[<span class="k">int64</span>]<span class="k">bool</span>{}
+	<span class="k">for</span> rows.<span class="f">Next</span>() {
+		<span class="k">var</span> id <span class="k">int64</span>
+		<span class="k">if</span> err := rows.<span class="f">Scan</span>(&amp;id); err != <span class="k">nil</span> {
+			<span class="k">return</span> <span class="k">nil</span>, <span class="k">nil</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;loading evaluations: %w&quot;</span>, err)
+		}
+		known[id] = <span class="k">true</span>
+	}
+	<span class="k">if</span> err := rows.<span class="f">Err</span>(); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="k">nil</span>, <span class="k">nil</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;loading evaluations: %w&quot;</span>, err)
+	}
+
+	answerRows, err := db.<span class="f">QueryContext</span>(ctx,
+		<span class="s">&quot;select evaluation_id, score, comment from answers where evaluation_id = any($1) order by evaluation_id, id&quot;</span>, ids)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="k">nil</span>, <span class="k">nil</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;loading answers: %w&quot;</span>, err)
+	}
+	<span class="k">defer</span> answerRows.<span class="f">Close</span>()
+	<span class="k">var</span> answers []<span class="t">Answer</span>
+	<span class="k">for</span> answerRows.<span class="f">Next</span>() {
+		<span class="k">var</span> a <span class="t">Answer</span>
+		<span class="k">if</span> err := answerRows.<span class="f">Scan</span>(&amp;a.EvaluationID, &amp;a.Score, &amp;a.Comment); err != <span class="k">nil</span> {
+			<span class="k">return</span> <span class="k">nil</span>, <span class="k">nil</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;loading answers: %w&quot;</span>, err)
+		}
+		answers = <span class="f">append</span>(answers, a)
+	}
+	<span class="k">if</span> err := answerRows.<span class="f">Err</span>(); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="k">nil</span>, <span class="k">nil</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;loading answers: %w&quot;</span>, err)
+	}
+	<span class="k">return</span> known, answers, <span class="k">nil</span>
+}
+
+<span class="c">// save writes every result in one transaction: all of them, or none.</span>
+<span class="k">func</span> <span class="f">save</span>(ctx context.Context, db *sql.DB, results []<span class="t">Analysed</span>) <span class="k">error</span> {
+	tx, err := db.<span class="f">BeginTx</span>(ctx, <span class="k">nil</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> err
+	}
+	<span class="k">defer</span> tx.<span class="f">Rollback</span>()
+
+	<span class="k">for</span> _, r := <span class="k">range</span> results {
+		_, err := tx.<span class="f">ExecContext</span>(ctx,
+			<span class="s">&quot;update evaluations set status = 'analysed', average_tenths = $2, positive = $3, negative = $4, neutral = $5, analysed_at = now(), updated_at = now() where id = $1&quot;</span>,
+			r.ID, r.AverageTenths, r.Positive, r.Negative, r.Neutral)
+		<span class="k">if</span> err != <span class="k">nil</span> {
+			<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;saving evaluation %d: %w&quot;</span>, r.ID, err)
+		}
+	}
+	<span class="k">return</span> tx.<span class="f">Commit</span>()
+}</code></pre>
+</div><p><code>Comment</code> is a <code>*string</code> because the column is nullable. <code>updated_at</code> is set by hand, because Eloquent is not here to do it.</p></div></div></section>
+<section id="step-3-the-analysis-api-client"><h2>Step 3: the analysis API client</h2><div class="blocks"><div class="block"><p>The retry loop from <a href="../24-context-http/">the context lesson</a>, split in two: <code>try</code> makes one call and says whether its failure is worth retrying; <code>Analyse</code> decides how many times. A failure is a <code>*Failure</code> (a reason and a <code>Retryable</code> flag) instead of an <code>error</code>, because it is a result to report, not a reason to stop the batch.</p><p>Retryable means “the API was unreachable or overloaded after three attempts”. <code>net.Error</code> is the interface behind timeouts and refused connections, found with <code>errors.As</code>. A 404 or a body that does not decode will not get better by asking again.</p><div class="codebox">
+<div class="filehead"><span class="path">worker/analysis.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;bytes&quot;</span>
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;encoding/json/v2&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+	<span class="s">&quot;net&quot;</span>
+	<span class="s">&quot;net/http&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+)
+
+<span class="c">// Sentiment is what the analysis API returns for one evaluation's comments.</span>
+<span class="k">type</span> <span class="t">Sentiment</span> <span class="k">struct</span> {
+	Positive <span class="k">int</span> <span class="s">`json:&quot;positive&quot;`</span>
+	Negative <span class="k">int</span> <span class="s">`json:&quot;negative&quot;`</span>
+	Neutral  <span class="k">int</span> <span class="s">`json:&quot;neutral&quot;`</span>
+}
+
+<span class="c">// Failure is why one evaluation could not be analysed, and whether asking again later may work.</span>
+<span class="k">type</span> <span class="t">Failure</span> <span class="k">struct</span> {
+	Reason    <span class="k">string</span>
+	Retryable <span class="k">bool</span>
+}
+
+<span class="c">// Analyser calls the analysis API. One Analyser is shared by every goroutine.</span>
+<span class="k">type</span> <span class="t">Analyser</span> <span class="k">struct</span> {
+	client *http.Client
+	url    <span class="k">string</span>
+	logger *slog.Logger
+}
+
+<span class="k">func</span> <span class="f">newAnalyser</span>(url <span class="k">string</span>, logger *slog.Logger) *<span class="t">Analyser</span> {
+	<span class="k">return</span> &amp;<span class="t">Analyser</span>{client: &amp;http.<span class="t">Client</span>{Timeout: <span class="n">10</span> * time.Second}, url: url, logger: logger}
+}
+
+<span class="c">// Analyse makes up to three attempts. Only timeouts, connection failures, 429 and 5xx are retried.</span>
+<span class="k">func</span> (a *<span class="t">Analyser</span>) <span class="f">Analyse</span>(ctx context.Context, evaluationID <span class="k">int64</span>, comments []<span class="k">string</span>) (Sentiment, *<span class="t">Failure</span>) {
+	payload, err := json.<span class="f">Marshal</span>(<span class="k">map</span>[<span class="k">string</span>]<span class="k">any</span>{<span class="s">&quot;evaluation_id&quot;</span>: evaluationID, <span class="s">&quot;comments&quot;</span>: comments})
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Sentiment</span>{}, &amp;<span class="t">Failure</span>{Reason: fmt.<span class="f">Sprintf</span>(<span class="s">&quot;encoding the request: %v&quot;</span>, err)}
+	}
+
+	wait := <span class="n">200</span> * time.Millisecond
+	<span class="k">for</span> attempt := <span class="n">1</span>; ; attempt++ {
+		sentiment, reason, retry := a.<span class="f">try</span>(ctx, payload)
+		<span class="k">if</span> reason == <span class="s">&quot;&quot;</span> {
+			<span class="k">return</span> sentiment, <span class="k">nil</span>
+		}
+		<span class="k">if</span> !retry {
+			<span class="k">return</span> <span class="t">Sentiment</span>{}, &amp;<span class="t">Failure</span>{Reason: reason}
+		}
+		<span class="k">if</span> attempt == <span class="n">3</span> {
+			<span class="k">return</span> <span class="t">Sentiment</span>{}, &amp;<span class="t">Failure</span>{Reason: reason, Retryable: <span class="k">true</span>}
+		}
+		a.logger.<span class="f">Warn</span>(<span class="s">&quot;retrying&quot;</span>, <span class="s">&quot;evaluation_id&quot;</span>, evaluationID, <span class="s">&quot;attempt&quot;</span>, attempt, <span class="s">&quot;reason&quot;</span>, reason)
+		<span class="k">select</span> {
+		<span class="k">case</span> &lt;-time.<span class="f">After</span>(wait):
+			wait *= <span class="n">2</span>
+		<span class="k">case</span> &lt;-ctx.<span class="f">Done</span>():
+			<span class="k">return</span> <span class="t">Sentiment</span>{}, &amp;<span class="t">Failure</span>{Reason: reason, Retryable: <span class="k">true</span>}
+		}
+	}
+}
+
+<span class="c">// try makes one call. It returns the sentiment, or a reason and whether the reason is worth a retry.</span>
+<span class="k">func</span> (a *<span class="t">Analyser</span>) <span class="f">try</span>(ctx context.Context, payload []<span class="k">byte</span>) (Sentiment, <span class="k">string</span>, <span class="k">bool</span>) {
+	req, err := http.<span class="f">NewRequestWithContext</span>(ctx, http.MethodPost, a.url, bytes.<span class="f">NewReader</span>(payload))
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Sentiment</span>{}, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;building the request: %v&quot;</span>, err), <span class="k">false</span>
+	}
+	req.Header.<span class="f">Set</span>(<span class="s">&quot;Content-Type&quot;</span>, <span class="s">&quot;application/json&quot;</span>)
+	req.Header.<span class="f">Set</span>(<span class="s">&quot;User-Agent&quot;</span>, <span class="s">&quot;evaluation-worker/0.1&quot;</span>)
+
+	resp, err := a.client.<span class="f">Do</span>(req)
+	<span class="k">var</span> netErr net.Error
+	<span class="k">switch</span> {
+	<span class="k">case</span> errors.<span class="f">As</span>(err, &amp;netErr):
+		<span class="k">return</span> <span class="t">Sentiment</span>{}, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;analysis API unreachable: %v&quot;</span>, err), <span class="k">true</span>
+	<span class="k">case</span> err != <span class="k">nil</span>:
+		<span class="k">return</span> <span class="t">Sentiment</span>{}, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;analysis request failed: %v&quot;</span>, err), <span class="k">false</span>
+	}
+	<span class="k">defer</span> resp.Body.<span class="f">Close</span>()
+
+	<span class="k">if</span> resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode &gt;= <span class="n">500</span> {
+		<span class="k">return</span> <span class="t">Sentiment</span>{}, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;analysis API answered %s&quot;</span>, resp.Status), <span class="k">true</span>
+	}
+	<span class="k">if</span> resp.StatusCode != http.StatusOK {
+		<span class="k">return</span> <span class="t">Sentiment</span>{}, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;analysis API answered %s&quot;</span>, resp.Status), <span class="k">false</span>
+	}
+	<span class="k">var</span> s <span class="t">Sentiment</span>
+	<span class="k">if</span> err := json.<span class="f">UnmarshalRead</span>(resp.Body, &amp;s); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Sentiment</span>{}, fmt.<span class="f">Sprintf</span>(<span class="s">&quot;analysis API sent an unexpected body: %v&quot;</span>, err), <span class="k">false</span>
+	}
+	<span class="k">return</span> s, <span class="s">&quot;&quot;</span>, <span class="k">false</span>
+}</code></pre>
+</div><p>One <code>*Analyser</code> with one <code>*http.Client</code> is shared by every goroutine; the client keeps a pool of connections to the API. The warning carries the evaluation id and the attempt, so the Laravel log shows which evaluation the API struggled with.</p></div></div></section>
+<section id="step-4-the-run"><h2>Step 4: the run</h2><div class="blocks"><div class="block"><p><code>group</code> is plain code, tested without a database: it puts each answer under its evaluation and moves the ids that cannot be analysed (“no such evaluation”, “no answers”) into the failed list. <code>slices.Compact</code> removes repeated neighbours, so after <code>Sort</code> the ids are unique.</p><p>The concurrent part is <a href="../26-errgroup-pools/">the errgroup lesson</a>: <code>SetLimit(concurrency)</code> keeps 8 calls in flight, and each goroutine writes its own slot of <code>results</code> or <code>failures</code>. No task returns an error, because one evaluation’s failure must not stop the others.</p><div class="codebox">
+<div class="filehead"><span class="path">worker/process.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;cmp&quot;</span>
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;database/sql&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+	<span class="s">&quot;slices&quot;</span>
+
+	<span class="s">&quot;golang.org/x/sync/errgroup&quot;</span>
+)
+
+<span class="c">// errBadJob marks a job Laravel should never retry: exit code 2.</span>
+<span class="k">var</span> errBadJob = errors.<span class="f">New</span>(<span class="s">&quot;the job is not valid&quot;</span>)
+
+<span class="c">// errAnalysisUnavailable means nothing could be analysed because the API was down: retry later.</span>
+<span class="k">var</span> errAnalysisUnavailable = errors.<span class="f">New</span>(<span class="s">&quot;the analysis API is unavailable, nothing was written&quot;</span>)
+
+<span class="c">// evaluation is one evaluation to analyse, with its answers.</span>
+<span class="k">type</span> evaluation <span class="k">struct</span> {
+	id      <span class="k">int64</span>
+	answers []<span class="t">Answer</span>
+}
+
+<span class="c">// process runs one job: load, analyse concurrently, save everything in one transaction.</span>
+<span class="k">func</span> <span class="f">process</span>(ctx context.Context, db *sql.DB, analyser *<span class="t">Analyser</span>, concurrency <span class="k">int</span>, job <span class="t">Job</span>, logger *slog.Logger) (Output, <span class="k">error</span>) {
+	ids := slices.<span class="f">Clone</span>(job.EvaluationIDs)
+	slices.<span class="f">Sort</span>(ids)
+	ids = slices.<span class="f">Compact</span>(ids)
+
+	known, answers, err := <span class="f">load</span>(ctx, db, ids)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, err
+	}
+	todo, failed := <span class="f">group</span>(ids, known, answers)
+	logger.<span class="f">Info</span>(<span class="s">&quot;loaded&quot;</span>, <span class="s">&quot;evaluations&quot;</span>, <span class="f">len</span>(todo), <span class="s">&quot;skipped&quot;</span>, <span class="f">len</span>(failed))
+
+	<span class="c">// One slot per evaluation: each goroutine writes only its own.</span>
+	results := <span class="f">make</span>([]<span class="t">Analysed</span>, <span class="f">len</span>(todo))
+	failures := <span class="f">make</span>([]*<span class="t">Failure</span>, <span class="f">len</span>(todo))
+	g, gctx := errgroup.<span class="f">WithContext</span>(ctx)
+	g.<span class="f">SetLimit</span>(concurrency)
+	<span class="k">for</span> i, e := <span class="k">range</span> todo {
+		g.<span class="f">Go</span>(<span class="k">func</span>() <span class="k">error</span> {
+			<span class="k">var</span> comments []<span class="k">string</span>
+			<span class="k">for</span> _, a := <span class="k">range</span> e.answers {
+				<span class="k">if</span> a.Comment != <span class="k">nil</span> {
+					comments = <span class="f">append</span>(comments, *a.Comment)
+				}
+			}
+			s, failure := analyser.<span class="f">Analyse</span>(gctx, e.id, comments)
+			<span class="k">if</span> failure != <span class="k">nil</span> {
+				failures[i] = failure
+				<span class="k">return</span> <span class="k">nil</span>
+			}
+			results[i] = <span class="t">Analysed</span>{ID: e.id, AverageTenths: <span class="f">averageTenths</span>(e.answers), Positive: s.Positive, Negative: s.Negative, Neutral: s.Neutral}
+			<span class="k">return</span> <span class="k">nil</span>
+		})
+	}
+	<span class="k">if</span> err := g.<span class="f">Wait</span>(); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, err
+	}
+
+	<span class="k">var</span> analysed []<span class="t">Analysed</span>
+	<span class="k">for</span> i, e := <span class="k">range</span> todo {
+		<span class="k">if</span> failures[i] != <span class="k">nil</span> {
+			failed = <span class="f">append</span>(failed, <span class="t">Failed</span>{ID: e.id, Reason: failures[i].Reason, Retryable: failures[i].Retryable})
+			<span class="k">continue</span>
+		}
+		analysed = <span class="f">append</span>(analysed, results[i])
+	}
+	slices.<span class="f">SortFunc</span>(failed, <span class="k">func</span>(a, b <span class="t">Failed</span>) <span class="k">int</span> { <span class="k">return</span> cmp.<span class="f">Compare</span>(a.ID, b.ID) })
+
+	<span class="c">// Nothing analysed and every failure temporary: the API is down. That is not &quot;partly done&quot;, it</span>
+	<span class="c">// is a failed run that Laravel should retry as a whole, later.</span>
+	<span class="k">if</span> <span class="f">len</span>(analysed) == <span class="n">0</span> &amp;&amp; <span class="f">len</span>(failed) &gt; <span class="n">0</span> &amp;&amp; !slices.<span class="f">ContainsFunc</span>(failed, <span class="k">func</span>(f <span class="t">Failed</span>) <span class="k">bool</span> { <span class="k">return</span> !f.Retryable }) {
+		<span class="k">return</span> <span class="t">Output</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;%w: %s&quot;</span>, errAnalysisUnavailable, failed[<span class="n">0</span>].Reason)
+	}
+
+	<span class="k">if</span> err := <span class="f">save</span>(ctx, db, analysed); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;saving, nothing was written: %w&quot;</span>, err)
+	}
+	logger.<span class="f">Info</span>(<span class="s">&quot;done&quot;</span>, <span class="s">&quot;saved&quot;</span>, <span class="f">len</span>(analysed), <span class="s">&quot;failed&quot;</span>, <span class="f">len</span>(failed))
+	<span class="k">return</span> <span class="t">Output</span>{Analysed: analysed, Failed: failed}, <span class="k">nil</span>
+}
+
+<span class="c">// group splits the sorted ids into evaluations to analyse, with their answers, and ones that cannot be.</span>
+<span class="k">func</span> <span class="f">group</span>(ids []<span class="k">int64</span>, known <span class="k">map</span>[<span class="k">int64</span>]<span class="k">bool</span>, answers []<span class="t">Answer</span>) ([]evaluation, []<span class="t">Failed</span>) {
+	byID := <span class="k">map</span>[<span class="k">int64</span>][]<span class="t">Answer</span>{}
+	<span class="k">for</span> _, a := <span class="k">range</span> answers {
+		byID[a.EvaluationID] = <span class="f">append</span>(byID[a.EvaluationID], a)
+	}
+
+	<span class="k">var</span> todo []evaluation
+	<span class="k">var</span> failed []<span class="t">Failed</span>
+	<span class="k">for</span> _, id := <span class="k">range</span> ids {
+		<span class="k">switch</span> {
+		<span class="k">case</span> !known[id]:
+			failed = <span class="f">append</span>(failed, <span class="t">Failed</span>{ID: id, Reason: <span class="s">&quot;no such evaluation&quot;</span>})
+		<span class="k">case</span> <span class="f">len</span>(byID[id]) == <span class="n">0</span>:
+			failed = <span class="f">append</span>(failed, <span class="t">Failed</span>{ID: id, Reason: <span class="s">&quot;no answers&quot;</span>})
+		<span class="k">default</span>:
+			todo = <span class="f">append</span>(todo, evaluation{id: id, answers: byID[id]})
+		}
+	}
+	<span class="k">return</span> todo, failed
+}
+
+<span class="c">// averageTenths is the average score × 10, in whole numbers: [5, 4, 4] is 43. answers is never empty.</span>
+<span class="k">func</span> <span class="f">averageTenths</span>(answers []<span class="t">Answer</span>) <span class="k">int</span> {
+	sum := <span class="n">0</span>
+	<span class="k">for</span> _, a := <span class="k">range</span> answers {
+		sum += a.Score
+	}
+	<span class="k">return</span> sum * <span class="n">10</span> / <span class="f">max</span>(<span class="f">len</span>(answers), <span class="n">1</span>)
+}</code></pre>
+</div><p>Then the decision Omar asked for, just before saving: <b>nothing analysed and every failure retryable</b> means the API is down, so the run fails as a whole and saves nothing. Anything else is saved, and the failures are listed.</p><p><code>max(len(answers), 1)</code> uses the built-in <code>max</code>, which takes any number of ordered values.</p></div><div class="block"><p>The tests cover the logic that needs no network or database. The runs below cover the rest, against the real ones.</p><div class="codebox">
+<div class="filehead"><span class="path">worker/process_test.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;slices&quot;</span>
+	<span class="s">&quot;testing&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">TestAverageTenths</span>(t *testing.T) {
+	answers := []<span class="t">Answer</span>{{Score: <span class="n">5</span>}, {Score: <span class="n">4</span>}, {Score: <span class="n">4</span>}}
+	<span class="k">if</span> got := <span class="f">averageTenths</span>(answers); got != <span class="n">43</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;averageTenths = %d, want 43&quot;</span>, got)
+	}
+}
+
+<span class="k">func</span> <span class="f">TestGroup</span>(t *testing.T) {
+	comment := <span class="s">&quot;Clear&quot;</span>
+	ids := []<span class="k">int64</span>{<span class="n">1042</span>, <span class="n">1043</span>, <span class="n">1044</span>, <span class="n">9999</span>}
+	known := <span class="k">map</span>[<span class="k">int64</span>]<span class="k">bool</span>{<span class="n">1042</span>: <span class="k">true</span>, <span class="n">1043</span>: <span class="k">true</span>, <span class="n">1044</span>: <span class="k">true</span>}
+	answers := []<span class="t">Answer</span>{
+		{EvaluationID: <span class="n">1042</span>, Score: <span class="n">5</span>, Comment: &amp;comment},
+		{EvaluationID: <span class="n">1042</span>, Score: <span class="n">4</span>},
+		{EvaluationID: <span class="n">1043</span>, Score: <span class="n">3</span>},
+	}
+
+	todo, failed := <span class="f">group</span>(ids, known, answers)
+
+	<span class="k">var</span> got []<span class="k">int64</span>
+	<span class="k">for</span> _, e := <span class="k">range</span> todo {
+		got = <span class="f">append</span>(got, e.id)
+	}
+	<span class="k">if</span> !slices.<span class="f">Equal</span>(got, []<span class="k">int64</span>{<span class="n">1042</span>, <span class="n">1043</span>}) || <span class="f">len</span>(todo[<span class="n">0</span>].answers) != <span class="n">2</span> {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;todo = %v, want 1042 with 2 answers and 1043&quot;</span>, got)
+	}
+	want := []<span class="t">Failed</span>{{ID: <span class="n">1044</span>, Reason: <span class="s">&quot;no answers&quot;</span>}, {ID: <span class="n">9999</span>, Reason: <span class="s">&quot;no such evaluation&quot;</span>}}
+	<span class="k">if</span> !slices.<span class="f">Equal</span>(failed, want) {
+		t.<span class="f">Errorf</span>(<span class="s">&quot;failed = %+v, want %+v&quot;</span>, failed, want)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go test -v</span><pre><code><span class="t">=== RUN   TestAverageTenths</span>
+<span class="g">--- PASS: TestAverageTenths (0.00s)</span>
+<span class="t">=== RUN   TestGroup</span>
+<span class="g">--- PASS: TestGroup (0.00s)</span>
+<span class="g">PASS</span>
+<span class="g">ok  	github.com/you/worker	0.003s</span></code></pre></div></div></div></section>
+<section id="step-5-main"><h2>Step 5: main</h2><div class="blocks"><div class="block"><p>Logs go to stderr without the time: Laravel captures stderr and writes it to its own log, which adds the timestamp. <code>ReplaceAttr</code> is a function the handler calls for every field, and returning an empty <code>slog.Attr</code> drops it.</p><p>The errors become exit codes in one place. <code>errBadJob</code> is a sentinel (<a href="../10-error-wrapping/">the error-wrapping lesson</a>) wrapped around the reason, so <code>errors.Is</code> picks out the jobs Laravel must not retry. The run has one 9-minute budget, under Laravel’s 10-minute process timeout, so Go always stops first and says why.</p><div class="codebox">
+<div class="filehead"><span class="path">worker/main.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;database/sql&quot;</span>
+	<span class="s">&quot;encoding/json/v2&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;log/slog&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	_ <span class="s">&quot;github.com/jackc/pgx/v5/stdlib&quot;</span>
+)
+
+<span class="c">// main reads a job on stdin, writes the result on stdout and logs on stderr. Exit codes:</span>
+<span class="c">// 0 done, 3 partly done (the result lists what failed), 2 a job that must not be retried,</span>
+<span class="c">// 1 a failure that may work later; nothing is written to the database for 1 and 2.</span>
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="c">// No timestamps: Laravel adds its own when it logs these lines.</span>
+	logger := slog.<span class="f">New</span>(slog.<span class="f">NewTextHandler</span>(os.Stderr, &amp;slog.<span class="t">HandlerOptions</span>{
+		ReplaceAttr: <span class="k">func</span>(groups []<span class="k">string</span>, a slog.Attr) slog.Attr {
+			<span class="k">if</span> a.Key == slog.TimeKey &amp;&amp; <span class="f">len</span>(groups) == <span class="n">0</span> {
+				<span class="k">return</span> slog.<span class="t">Attr</span>{}
+			}
+			<span class="k">return</span> a
+		},
+	}))
+
+	output, err := <span class="f">run</span>(logger)
+	<span class="k">switch</span> {
+	<span class="k">case</span> errors.<span class="f">Is</span>(err, errBadJob):
+		logger.<span class="f">Error</span>(<span class="s">&quot;job rejected&quot;</span>, <span class="s">&quot;err&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">2</span>)
+	<span class="k">case</span> err != <span class="k">nil</span>:
+		logger.<span class="f">Error</span>(<span class="s">&quot;run failed&quot;</span>, <span class="s">&quot;err&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	<span class="k">if</span> <span class="f">len</span>(output.Failed) &gt; <span class="n">0</span> {
+		os.<span class="f">Exit</span>(<span class="n">3</span>)
+	}
+}
+
+<span class="k">func</span> <span class="f">run</span>(logger *slog.Logger) (Output, <span class="k">error</span>) {
+	<span class="c">// The job is read before the config is checked: a malformed job is exit 2 even on a machine</span>
+	<span class="c">// whose config is also wrong, so Laravel never retries a job that can never succeed.</span>
+	<span class="k">var</span> job <span class="t">Job</span>
+	<span class="k">if</span> err := json.<span class="f">UnmarshalRead</span>(os.Stdin, &amp;job); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;%w: %v&quot;</span>, errBadJob, err)
+	}
+	<span class="k">if</span> <span class="f">len</span>(job.EvaluationIDs) == <span class="n">0</span> || <span class="f">len</span>(job.EvaluationIDs) &gt; <span class="n">1000</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;%w: evaluation_ids must have 1 to 1000 ids, got %d&quot;</span>, errBadJob, <span class="f">len</span>(job.EvaluationIDs))
+	}
+	config, err := <span class="f">configFromEnv</span>()
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, err
+	}
+
+	<span class="c">// The whole run must end before Laravel's process timeout of 10 minutes.</span>
+	ctx, cancel := context.<span class="f">WithTimeout</span>(context.<span class="f">Background</span>(), <span class="n">9</span>*time.Minute)
+	<span class="k">defer</span> <span class="f">cancel</span>()
+
+	db, err := sql.<span class="f">Open</span>(<span class="s">&quot;pgx&quot;</span>, config.DatabaseURL)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, err
+	}
+	<span class="k">defer</span> db.<span class="f">Close</span>()
+	db.<span class="f">SetMaxOpenConns</span>(<span class="n">5</span>)
+	pingCtx, cancelPing := context.<span class="f">WithTimeout</span>(ctx, <span class="n">5</span>*time.Second)
+	<span class="k">defer</span> <span class="f">cancelPing</span>()
+	<span class="k">if</span> err := db.<span class="f">PingContext</span>(pingCtx); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;connecting to the database: %w&quot;</span>, err)
+	}
+
+	output, err := <span class="f">process</span>(ctx, db, <span class="f">newAnalyser</span>(config.AnalysisURL, logger), config.Concurrency, job, logger)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, err
+	}
+	<span class="k">if</span> err := json.<span class="f">MarshalWrite</span>(os.Stdout, output); err != <span class="k">nil</span> {
+		<span class="k">return</span> <span class="t">Output</span>{}, fmt.<span class="f">Errorf</span>(<span class="s">&quot;writing the result: %w&quot;</span>, err)
+	}
+	fmt.<span class="f">Println</span>()
+	<span class="k">return</span> output, <span class="k">nil</span>
+}</code></pre>
+</div></div></div></section>
+<section id="run-it-the-four-outcomes"><h2>Run it: the four outcomes</h2><p>Each run starts from the same five pending evaluations. <code>DATABASE_URL</code> and <code>ANALYSIS_URL</code> come from the environment, as Laravel passes them. The binary was built with <code>go build</code>.</p><div class="blocks"><div class="block"><div class="output input"><span>job.json</span><pre><code>{&quot;evaluation_ids&quot;: [1042, 1043]}</code></pre></div><div class="output"><span>$ ./worker &lt; job.json</span><pre><code>level=INFO msg=loaded evaluations=2 skipped=0
+level=INFO msg=done saved=2 failed=0
+{&quot;analysed&quot;:[{&quot;id&quot;:1042,&quot;average_tenths&quot;:43,&quot;positive&quot;:1,&quot;negative&quot;:1,&quot;neutral&quot;:0},{&quot;id&quot;:1043,&quot;average_tenths&quot;:30,&quot;positive&quot;:0,&quot;negative&quot;:2,&quot;neutral&quot;:0}],&quot;failed&quot;:[]}</code></pre></div><p>Exit 0: both analysed and saved. The JSON is the only thing on stdout; the two log lines are on stderr.</p></div><div class="block"><div class="output input"><span>job.json</span><pre><code>{&quot;evaluation_ids&quot;: [1042, 1043, 1044, 1045, 9999]}</code></pre></div><div class="output failed"><span>$ ./worker &lt; job.json</span><pre><code>level=INFO msg=loaded evaluations=3 skipped=2
+level=INFO msg=done saved=3 failed=2
+{&quot;analysed&quot;:[{&quot;id&quot;:1042,&quot;average_tenths&quot;:43,&quot;positive&quot;:1,&quot;negative&quot;:1,&quot;neutral&quot;:0},{&quot;id&quot;:1043,&quot;average_tenths&quot;:30,&quot;positive&quot;:0,&quot;negative&quot;:2,&quot;neutral&quot;:0},{&quot;id&quot;:1045,&quot;average_tenths&quot;:50,&quot;positive&quot;:2,&quot;negative&quot;:0,&quot;neutral&quot;:0}],&quot;failed&quot;:[{&quot;id&quot;:1044,&quot;reason&quot;:&quot;no answers&quot;,&quot;retryable&quot;:false},{&quot;id&quot;:9999,&quot;reason&quot;:&quot;no such evaluation&quot;,&quot;retryable&quot;:false}]}
+<span class="exit">exit code 3</span></code></pre></div><p>Exit 3, <b>partly done</b>. Three evaluations were analysed and saved in one transaction. 1044 has no answers and 9999 does not exist, both <code>retryable: false</code>: sending them again would not help, so the PHP side reports them instead of retrying.</p></div><div class="block"><div class="output input"><span>job.json</span><pre><code>{&quot;evaluation_ids&quot;: [1042, 1046]}</code></pre></div><div class="output failed"><span>$ ./worker &lt; job.json</span><pre><code>level=INFO msg=loaded evaluations=2 skipped=0
+level=WARN msg=retrying evaluation_id=1042 attempt=1 reason=&quot;analysis API unreachable: Post \&quot;http://127.0.0.1:8999/api/analyse\&quot;: dial tcp 127.0.0.1:8999: connect: connection refused&quot;
+level=WARN msg=retrying evaluation_id=1046 attempt=1 reason=&quot;analysis API unreachable: Post \&quot;http://127.0.0.1:8999/api/analyse\&quot;: dial tcp 127.0.0.1:8999: connect: connection refused&quot;
+level=WARN msg=retrying evaluation_id=1042 attempt=2 reason=&quot;analysis API unreachable: Post \&quot;http://127.0.0.1:8999/api/analyse\&quot;: dial tcp 127.0.0.1:8999: connect: connection refused&quot;
+level=WARN msg=retrying evaluation_id=1046 attempt=2 reason=&quot;analysis API unreachable: Post \&quot;http://127.0.0.1:8999/api/analyse\&quot;: dial tcp 127.0.0.1:8999: connect: connection refused&quot;
+level=ERROR msg=&quot;run failed&quot; err=&quot;the analysis API is unavailable, nothing was written: analysis API unreachable: Post \&quot;http://127.0.0.1:8999/api/analyse\&quot;: dial tcp 127.0.0.1:8999: connect: connection refused&quot;
+<span class="exit">exit code 1</span></code></pre></div><p>Exit 1, with the analysis API unreachable (a wrong port). Each evaluation was tried three times, with 200 and 400 ms between attempts, then the run failed <b>without saving anything</b>. That is the “try later” Omar asked for: Laravel retries the whole job after its backoff.</p></div><div class="block"><div class="output input"><span>job.json</span><pre><code>{&quot;evaluation_ids&quot;: &quot;1042,1043&quot;}</code></pre></div><div class="output failed"><span>$ ./worker &lt; job.json</span><pre><code>level=ERROR msg=&quot;job rejected&quot; err=&quot;the job is not valid: json: cannot unmarshal JSON string into Go []int64 within \&quot;/evaluation_ids\&quot;&quot;
+<span class="exit">exit code 2</span></code></pre></div><p>Exit 2: the ids were sent as one string, the kind of bug a missing <code>array_map('intval', …)</code> causes. The JSON error names the member, <code>/evaluation_ids</code>. Nothing was touched, and Laravel will not retry it.</p></div></div></section>
+<section id="and-when-the-setup-is-wrong"><h2>And when the setup is wrong</h2><div class="blocks"><div class="block"><div class="output input"><span>job.json</span><pre><code>{&quot;evaluation_ids&quot;: [1042]}</code></pre></div><div class="output failed"><span>$ ./worker &lt; job.json</span><pre><code>level=ERROR msg=&quot;run failed&quot; err=&quot;ANALYSIS_URL is not set&quot;
+<span class="exit">exit code 1</span></code></pre></div><p>A missing setting: one sentence, before anything is read or written.</p></div><div class="block"><div class="output input"><span>job.json</span><pre><code>{&quot;evaluation_ids&quot;: [1042]}</code></pre></div><div class="output failed"><span>$ ./worker &lt; job.json</span><pre><code>level=ERROR msg=&quot;run failed&quot; err=&quot;connecting to the database: failed to connect to `user=postgres database=nordic`:\n\t127.0.0.1:5999 (127.0.0.1): dial error: dial tcp 127.0.0.1:5999: connect: connection refused\n\t127.0.0.1:5999 (127.0.0.1): dial error: dial tcp 127.0.0.1:5999: connect: connection refused&quot;
+<span class="exit">exit code 1</span></code></pre></div><p>The database is down (a wrong port): exit 1 at once, with the reason. Laravel retries later.</p></div></div></section>
+<section id="the-laravel-side"><h2>The Laravel side</h2><div class="blocks"><div class="block"><h3>The runner</h3><p>Laravel’s <code>Process</code> facade starts the binary, gives it the job on stdin, and waits. The runner turns each exit code into exactly one decision, and returns a typed result:</p><div class="codebox">
+<div class="filehead"><span class="path">app/Services/Worker/WorkerRunner.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">namespace</span> <span class="t">App</span>\<span class="t">Services</span>\<span class="t">Worker</span>;
+
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Support</span>\<span class="t">Facades</span>\<span class="t">Log</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Support</span>\<span class="t">Facades</span>\<span class="t">Process</span>;
+<span class="k">use</span> <span class="t">InvalidArgumentException</span>;
+<span class="k">use</span> <span class="t">JsonException</span>;
+
+<span class="k">final</span> <span class="k">class</span> <span class="t">WorkerRunner</span>
+{
+    <span class="k">public</span> <span class="k">function</span> <span class="f">__construct</span>(<span class="k">private</span> <span class="k">readonly</span> <span class="k">string</span> <span class="v">$binary</span>, <span class="k">private</span> <span class="k">readonly</span> <span class="k">int</span> <span class="v">$timeout</span> = <span class="n">600</span>)
+    {
+    }
+
+    <span class="c">/**</span>
+<span class="c">     * @param  list&lt;int&gt;  $evaluationIds</span>
+<span class="c">     *</span>
+<span class="c">     * @throws WorkerFailed  nothing was saved; retry the whole batch later</span>
+<span class="c">     * @throws InvalidArgumentException  the worker rejected the job; a bug on this side</span>
+<span class="c">     */</span>
+    <span class="k">public</span> <span class="k">function</span> <span class="f">analyse</span>(<span class="k">array</span> <span class="v">$evaluationIds</span>): <span class="t">WorkerResult</span>
+    {
+        <span class="v">$job</span> = <span class="f">json_encode</span>([<span class="s">'evaluation_ids'</span> =&gt; <span class="f">array_map</span>(<span class="s">'intval'</span>, <span class="v">$evaluationIds</span>)], <span class="t">JSON_THROW_ON_ERROR</span>);
+
+        <span class="v">$result</span> = <span class="t">Process</span>::<span class="f">input</span>(<span class="v">$job</span>)-&gt;<span class="f">timeout</span>(<span class="k">$this</span>-&gt;timeout)-&gt;<span class="f">run</span>([<span class="k">$this</span>-&gt;binary]);
+
+        <span class="k">foreach</span> (<span class="f">preg_split</span>(<span class="s">'/\R/'</span>, <span class="f">trim</span>(<span class="v">$result</span>-&gt;<span class="f">errorOutput</span>())) ?: [] <span class="k">as</span> <span class="v">$line</span>) {
+            <span class="k">if</span> (<span class="v">$line</span> !== <span class="s">''</span>) {
+                <span class="t">Log</span>::<span class="f">info</span>(<span class="s">'worker: '</span> . <span class="v">$line</span>);
+            }
+        }
+
+        <span class="k">return</span> <span class="k">match</span> (<span class="v">$result</span>-&gt;<span class="f">exitCode</span>()) {
+            <span class="n">0</span>, <span class="n">3</span> =&gt; <span class="k">$this</span>-&gt;<span class="f">parse</span>(<span class="v">$result</span>-&gt;<span class="f">output</span>()),
+            <span class="n">2</span> =&gt; <span class="k">throw</span> <span class="k">new</span> <span class="f">InvalidArgumentException</span>(<span class="s">'the worker rejected the job; see the log'</span>),
+            <span class="k">default</span> =&gt; <span class="k">throw</span> <span class="k">new</span> <span class="f">WorkerFailed</span>(<span class="s">'the worker exited with '</span> . <span class="v">$result</span>-&gt;<span class="f">exitCode</span>() . <span class="s">'; see the log'</span>),
+        };
+    }
+
+    <span class="c">/** @throws WorkerFailed */</span>
+    <span class="k">private</span> <span class="k">function</span> <span class="f">parse</span>(<span class="k">string</span> <span class="v">$stdout</span>): <span class="t">WorkerResult</span>
+    {
+        <span class="k">try</span> {
+            <span class="v">$data</span> = <span class="f">json_decode</span>(<span class="v">$stdout</span>, <span class="k">true</span>, flags: <span class="t">JSON_THROW_ON_ERROR</span>);
+        } <span class="k">catch</span> (<span class="t">JsonException</span> <span class="v">$e</span>) {
+            <span class="k">throw</span> <span class="k">new</span> <span class="f">WorkerFailed</span>(<span class="s">'the worker wrote something that is not JSON'</span>, previous: <span class="v">$e</span>);
+        }
+
+        <span class="v">$retry</span> = [];
+        <span class="v">$failed</span> = [];
+        <span class="k">foreach</span> (<span class="v">$data</span>[<span class="s">'failed'</span>] <span class="k">as</span> <span class="v">$row</span>) {
+            <span class="k">if</span> (<span class="v">$row</span>[<span class="s">'retryable'</span>]) {
+                <span class="v">$retry</span>[] = (<span class="k">int</span>) <span class="v">$row</span>[<span class="s">'id'</span>];
+            } <span class="k">else</span> {
+                <span class="v">$failed</span>[(<span class="k">int</span>) <span class="v">$row</span>[<span class="s">'id'</span>]] = (<span class="k">string</span>) <span class="v">$row</span>[<span class="s">'reason'</span>];
+            }
+        }
+
+        <span class="k">return</span> <span class="k">new</span> <span class="f">WorkerResult</span>(<span class="f">count</span>(<span class="v">$data</span>[<span class="s">'analysed'</span>]), <span class="v">$retry</span>, <span class="v">$failed</span>);
+    }
+}</code></pre>
+</div><p>Each line of stderr becomes one Laravel log line, which gives the Go logs Laravel’s timestamps and channels. The exit code is read first and the JSON only for 0 and 3, the only codes that come with a result.</p></div><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">app/Services/Worker/WorkerResult.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">namespace</span> <span class="t">App</span>\<span class="t">Services</span>\<span class="t">Worker</span>;
+
+<span class="k">final</span> <span class="k">readonly</span> <span class="k">class</span> <span class="t">WorkerResult</span>
+{
+    <span class="c">/**</span>
+<span class="c">     * @param  list&lt;int&gt;  $retry  evaluations to send again later</span>
+<span class="c">     * @param  array&lt;int, string&gt;  $failed  evaluation id =&gt; why it can never be analysed</span>
+<span class="c">     */</span>
+    <span class="k">public</span> <span class="k">function</span> <span class="f">__construct</span>(<span class="k">public</span> <span class="k">int</span> <span class="v">$analysed</span>, <span class="k">public</span> <span class="k">array</span> <span class="v">$retry</span>, <span class="k">public</span> <span class="k">array</span> <span class="v">$failed</span>)
+    {
+    }
+}</code></pre>
+</div></div><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">app/Services/Worker/WorkerFailed.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">namespace</span> <span class="t">App</span>\<span class="t">Services</span>\<span class="t">Worker</span>;
+
+<span class="k">use</span> <span class="t">RuntimeException</span>;
+
+<span class="c">/** The worker did not finish, and saved nothing. Retrying later may succeed. */</span>
+<span class="k">final</span> <span class="k">class</span> <span class="t">WorkerFailed</span> <span class="k">extends</span> <span class="t">RuntimeException</span>
+{
+}</code></pre>
+</div></div><div class="block"><h3>The queued job</h3><p><code>WorkerFailed</code> is thrown on to the queue, which retries with backoff. A rejected job fails at once. Retryable ids from a partial run go into a new, delayed job, so the analysed ones are never sent twice:</p><div class="codebox">
+<div class="filehead"><span class="path">app/Jobs/AnalyseEvaluations.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">namespace</span> <span class="t">App</span>\<span class="t">Jobs</span>;
+
+<span class="k">use</span> <span class="t">App</span>\<span class="t">Services</span>\<span class="t">Worker</span>\<span class="t">WorkerRunner</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Contracts</span>\<span class="t">Queue</span>\<span class="t">ShouldQueue</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Foundation</span>\<span class="t">Queue</span>\<span class="t">Queueable</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Support</span>\<span class="t">Facades</span>\<span class="t">Log</span>;
+<span class="k">use</span> <span class="t">InvalidArgumentException</span>;
+
+<span class="k">final</span> <span class="k">class</span> <span class="t">AnalyseEvaluations</span> <span class="k">implements</span> <span class="t">ShouldQueue</span>
+{
+    <span class="k">use</span> <span class="t">Queueable</span>;
+
+    <span class="k">public</span> <span class="k">int</span> <span class="v">$tries</span> = <span class="n">5</span>;
+
+    <span class="c">/** @var list&lt;int&gt; */</span>
+    <span class="k">public</span> <span class="k">array</span> <span class="v">$backoff</span> = [<span class="n">60</span>, <span class="n">300</span>, <span class="n">900</span>, <span class="n">1800</span>];
+
+    <span class="k">public</span> <span class="k">int</span> <span class="v">$timeout</span> = <span class="n">660</span>;   <span class="c">// longer than the runner's own process timeout</span>
+
+    <span class="c">/** @param  list&lt;int&gt;  $evaluationIds */</span>
+    <span class="k">public</span> <span class="k">function</span> <span class="f">__construct</span>(<span class="k">public</span> <span class="k">readonly</span> <span class="k">array</span> <span class="v">$evaluationIds</span>)
+    {
+    }
+
+    <span class="k">public</span> <span class="k">function</span> <span class="f">handle</span>(<span class="t">WorkerRunner</span> <span class="v">$worker</span>): <span class="k">void</span>
+    {
+        <span class="k">try</span> {
+            <span class="v">$result</span> = <span class="v">$worker</span>-&gt;<span class="f">analyse</span>(<span class="k">$this</span>-&gt;evaluationIds);
+        } <span class="k">catch</span> (<span class="t">InvalidArgumentException</span> <span class="v">$e</span>) {
+            <span class="k">$this</span>-&gt;<span class="f">fail</span>(<span class="v">$e</span>);
+
+            <span class="k">return</span>;
+        }
+
+        <span class="k">foreach</span> (<span class="v">$result</span>-&gt;failed <span class="k">as</span> <span class="v">$id</span> =&gt; <span class="v">$reason</span>) {
+            <span class="t">Log</span>::<span class="f">warning</span>(<span class="s">'evaluation cannot be analysed'</span>, [<span class="s">'evaluation_id'</span> =&gt; <span class="v">$id</span>, <span class="s">'reason'</span> =&gt; <span class="v">$reason</span>]);
+        }
+        <span class="k">if</span> (<span class="v">$result</span>-&gt;retry !== []) {
+            <span class="k">self</span>::<span class="f">dispatch</span>(<span class="v">$result</span>-&gt;retry)-&gt;<span class="f">delay</span>(<span class="f">now</span>()-&gt;<span class="f">addMinutes</span>(<span class="n">5</span>));
+        }
+    }
+}</code></pre>
+</div><p>Three timeouts, nested: Go stops its own work at 9 minutes, <code>Process</code> kills the binary at 10, and the queue kills the PHP worker at 11. Each layer gets the chance to fail cleanly before the one around it steps in.</p></div><div class="block"><h3>The artisan command</h3><div class="codebox">
+<div class="filehead"><span class="path">app/Console/Commands/AnalyseEvaluationsCommand.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">namespace</span> <span class="t">App</span>\<span class="t">Console</span>\<span class="t">Commands</span>;
+
+<span class="k">use</span> <span class="t">App</span>\<span class="t">Jobs</span>\<span class="t">AnalyseEvaluations</span>;
+<span class="k">use</span> <span class="t">App</span>\<span class="t">Models</span>\<span class="t">Evaluation</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Console</span>\<span class="t">Command</span>;
+
+<span class="k">final</span> <span class="k">class</span> <span class="t">AnalyseEvaluationsCommand</span> <span class="k">extends</span> <span class="t">Command</span>
+{
+    <span class="k">protected</span> <span class="v">$signature</span> = <span class="s">'evaluations:analyse {--batch=200 : evaluations per worker run}'</span>;
+
+    <span class="k">protected</span> <span class="v">$description</span> = <span class="s">'Queue every pending evaluation for analysis by the Go worker'</span>;
+
+    <span class="k">public</span> <span class="k">function</span> <span class="f">handle</span>(): <span class="k">int</span>
+    {
+        <span class="v">$batch</span> = (<span class="k">int</span>) <span class="k">$this</span>-&gt;<span class="f">option</span>(<span class="s">'batch'</span>);
+        <span class="k">if</span> (<span class="v">$batch</span> &lt; <span class="n">1</span> || <span class="v">$batch</span> &gt; <span class="n">1000</span>) {
+            <span class="k">$this</span>-&gt;<span class="f">error</span>(<span class="s">'--batch must be from 1 to 1000'</span>);
+
+            <span class="k">return</span> <span class="k">self</span>::<span class="t">INVALID</span>;
+        }
+
+        <span class="v">$jobs</span> = <span class="n">0</span>;
+        <span class="t">Evaluation</span>::<span class="f">query</span>()
+            -&gt;<span class="f">where</span>(<span class="s">'status'</span>, <span class="s">'pending'</span>)
+            -&gt;<span class="f">select</span>(<span class="s">'id'</span>)
+            -&gt;<span class="f">chunkById</span>(<span class="v">$batch</span>, <span class="k">function</span> (<span class="v">$evaluations</span>) <span class="k">use</span> (&amp;<span class="v">$jobs</span>) {
+                <span class="t">AnalyseEvaluations</span>::<span class="f">dispatch</span>(<span class="v">$evaluations</span>-&gt;<span class="f">pluck</span>(<span class="s">'id'</span>)-&gt;<span class="f">all</span>());
+                <span class="v">$jobs</span>++;
+            });
+
+        <span class="k">$this</span>-&gt;<span class="f">info</span>(<span class="s">&quot;Queued {$jobs} batches of up to {$batch} evaluations.&quot;</span>);
+
+        <span class="k">return</span> <span class="k">self</span>::<span class="t">SUCCESS</span>;
+    }
+}</code></pre>
+</div><p><code>self::INVALID</code> is Artisan’s exit code 2, the same meaning as the worker’s. The command only queues; the work happens on the queue workers, where retries and timeouts are managed.</p></div></div></section>
+<section id="deploy"><h2>Deploy</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">terminal (in the deploy script)</span></div>
+<pre class="code"><code><span class="f">(cd</span> worker &amp;&amp; GOOS=linux GOARCH=amd64 go build <span class="v">-o</span> ../bin/worker .)
+<span class="f">
+#</span> a smoke test: an empty job must be rejected with exit 2, proving the binary starts
+<span class="f">echo</span> <span class="s">'{}'</span> | bin/worker; test $? <span class="v">-eq</span> 2</code></pre>
+</div><p>The build can run on any machine, including a Mac, and produces the Linux binary for the server. In Laravel’s <code>.env</code>: <code>WORKER_BINARY</code>, <code>ANALYSIS_URL</code> and <code>DATABASE_URL</code> next to the database settings it already has.</p></div></div></section>
+<section id="php" class="laravel"><h2>What changed, and what did not</h2><div class="blocks"><div class="block"><div class="tablewrap"><table><thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody><tr><th scope="row">Analysis calls</th><td>One at a time, in PHP</td><td>8 at a time, in Go</td></tr><tr><th scope="row">Queries per batch of 200</th><td>400 (answers + save, per evaluation)</td><td>2 to load, 1 transaction to save</td></tr><tr><th scope="row">When the API is down</th><td>Each evaluation fails on its own, some saved</td><td>Nothing saved, the whole job retried later</td></tr><tr><th scope="row">Queue, retries, scheduling, dashboard</th><td>Laravel</td><td>Laravel</td></tr></tbody></table></div><p>The time the job takes is mostly the analysis API’s: 1,000 evaluations at 100 ms each are 100 seconds one at a time and about 13 seconds 8 at a time. Raise <code>WORKER_CONCURRENCY</code> only as far as the API’s owner agrees to.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>Two extensions</small></summary>
+<div class="testbody"><div class="blocks"><div class="block"><h3>Extension 1: skip what is already analysed</h3><p>Two overlapping jobs can send the same evaluation twice. Make <code>load</code> return only evaluations whose <code>status</code> is still <code>pending</code>, and report the others as failed with <code>&quot;already analysed&quot;</code>, not retryable. Add a case to <code>TestGroup</code> with an id that is known but not pending.</p></div><div class="block"><h3>Extension 2: lock while analysing</h3><p>Better than skipping: claim the batch at the start, in its own short transaction, with <code>update evaluations set status = 'analysing' where id = any($1) and status = 'pending' returning id</code>. Only the returned ids are processed. Then decide what must happen to the <code>analysing</code> status when the run fails, so a crashed run does not leave evaluations stuck forever. (Hint: Laravel’s scheduler can reset rows that have been <code>analysing</code> for more than an hour.)</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>A worker’s contract is its exit codes: 0 done, 3 partly done, 2 do not retry, 1 retry later.</li><li>Results on stdout, logs on stderr, and nothing saved unless the whole batch can be.</li></ul>
+<button type="button" class="donebtn" data-scene="27" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow is the Week 4 checkpoint: break the database in the middle of a save, and prove that nothing was half-written.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../26-errgroup-pools/"><small>← Week 4 · Day 5</small>errgroup, worker pools and the race detector</a>
+<a rel="next" href="../28-checkpoint-4/"><small>Week 4 · Day 7 →</small>Week 4 checkpoint</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":true,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":true,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":true,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":true,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":true,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":true,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":true,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

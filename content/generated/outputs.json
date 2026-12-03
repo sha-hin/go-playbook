@@ -649,5 +649,202 @@
   "9e522b941f30bfeb": {
     "output": "passing:   [5 4 3]\nexcellent: [5]",
     "exit": 0
+  },
+  "6cb1ddeb8399d5ce": {
+    "output": "main is done",
+    "exit": 0
+  },
+  "455254dc7de5466d": {
+    "output": "reminder sent for 1044\nreminder sent for 1042\nreminder sent for 1043\nall reminders sent",
+    "exit": 0
+  },
+  "26224a4c9654d09f": {
+    "output": "one after another: 300ms\nat the same time:  100ms",
+    "exit": 0
+  },
+  "17aaa2fd50b97f45": {
+    "output": "processed: 3507113",
+    "exit": 0
+  },
+  "ce56d871ea0502a9": {
+    "output": "processed: 4000000",
+    "exit": 0
+  },
+  "68a30ebe9c2b83ed": {
+    "output": "[4 2 4]",
+    "exit": 0
+  },
+  "c91224a223a39da1": {
+    "output": "waiting for the rates\nrates for nyhavn: 12950",
+    "exit": 0
+  },
+  "fe6aa514254d94df": {
+    "output": "processing 1042\nprocessing 1043\nprocessing 1044\nno more bookings",
+    "exit": 0
+  },
+  "51b855fd9680ef85": {
+    "output": "queued: 2 of 3\n1042 1043",
+    "exit": 0
+  },
+  "420c669d6042898d": {
+    "output": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan send]:\nmain.main()\n\t/tmp/go-playbook/hello/main.go:8 +0x36\nexit status 2",
+    "exit": 1
+  },
+  "2594f77c47ca5bc4": {
+    "output": "vesterbro 10010\namager 10050\nnyhavn 10090",
+    "exit": 0
+  },
+  "72a1499fdb0a126e": {
+    "output": "rate: 12950\nno answer within 100ms: using the cached rate",
+    "exit": 0
+  },
+  "bdd95d1126b2f683": {
+    "compiler": "# hello\n./main.go:8:16: invalid operation: cannot receive from send-only channel chan<- int ids (variable of type chan<- int)"
+  },
+  "4f7af2e3462e750d": {
+    "output": "200 {ID:5521 Guest:Lina Nights:3}",
+    "exit": 0
+  },
+  "705872588de7e57a": {
+    "output": "{ID:5521 Guest:Lina}\nerror: fetching booking 9999: status 404: No query results for model [App\\Models\\Booking] 9999",
+    "exit": 0
+  },
+  "9be7f85f4fc0edd3": {
+    "output": "calling the API: Get \"http://127.0.0.1:8000/api/slow\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\nexit status 1",
+    "exit": 1
+  },
+  "75afa7dd6f231aec": {
+    "output": "the API did not answer within 500ms: Get \"http://127.0.0.1:8000/api/slow\": context deadline exceeded\nexit status 1",
+    "exit": 1
+  },
+  "c2ed70d26a9e05a5": {
+    "output": "email reminder sent\npigeon rejected: map[channel:[The selected channel is invalid.]]",
+    "exit": 0
+  },
+  "7b3ac2cf4f4f1349": {
+    "output": "attempt 1 failed (status 503), retrying in 100ms\nattempt 2 failed (status 503), retrying in 200ms\nstatus: 200",
+    "exit": 0
+  },
+  "ce0733c5ee1466ff": {
+    "output": "connected to Postgres 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+    "exit": 0
+  },
+  "b3f6390cdaf1740d": {
+    "output": "booking 2 is Omar for 7 nights\nbooking 99 does not exist",
+    "exit": 0
+  },
+  "ca68f3fba933f2ed": {
+    "output": "{ID:2 Guest:Omar Nights:7 TotalCents:105070}\n{ID:3 Guest:Sara Nights:2 TotalCents:30020}",
+    "exit": 0
+  },
+  "70ebc4270e3716c6": {
+    "output": "reading the note: sql: Scan error on column index 0, name \"note\": converting NULL to string is unsupported\nexit status 1",
+    "exit": 1
+  },
+  "dd024e12c8cdbfbd": {
+    "output": "1 has no note\n2 note: Late check-in",
+    "exit": 0
+  },
+  "fa64724cd3aa1892": {
+    "output": "rows changed: 1\nnew booking: 4",
+    "exit": 0
+  },
+  "eb84ed98b553b75e": {
+    "output": "duplicate payment, nothing saved: payments_provider_ref_unique\nbooking 3 is still pending",
+    "exit": 0
+  },
+  "37f73012338b6b1e": {
+    "output": "loading the bookings: fetching booking 9999: status 404\nexit status 1",
+    "exit": 1
+  },
+  "3ee4f76b40a2462e": {
+    "output": "/api/slow stopped early: GET /api/slow: Get \"http://127.0.0.1:8000/api/slow\": GET /api/bookings/9999: status 404\n/api/slow stopped early: GET /api/slow: Get \"http://127.0.0.1:8000/api/slow\": GET /api/bookings/9999: status 404\ntook 10ms\nerror: GET /api/bookings/9999: status 404\nexit status 1",
+    "exit": 1
+  },
+  "6f3d5edf323087b2": {
+    "output": "9 analysed in 300ms\n{EvaluationID:1042 Positive:1 Negative:1}",
+    "exit": 0
+  },
+  "fff3e9947cbbda13": {
+    "output": "words: 13",
+    "exit": 0
+  },
+  "1c3513e0b5d93619": {
+    "test": "==================\nWARNING: DATA RACE\nRead at 0x00c000114168 by goroutine 10:\n  stats.(*Stats).Add()\n      /tmp/go-playbook/stats/stats.go:9 +0x3a\n  stats.TestStatsFromManyGoroutines.func1()\n      /tmp/go-playbook/stats/stats_test.go:15 +0x35\n\nPrevious write at 0x00c000114168 by goroutine 11:\n  stats.(*Stats).Add()\n      /tmp/go-playbook/stats/stats.go:9 +0x4c\n  stats.TestStatsFromManyGoroutines.func1()\n      /tmp/go-playbook/stats/stats_test.go:15 +0x35\n\nGoroutine 10 (running) created at:\n  sync.(*WaitGroup).Go()\n      /usr/local/go/src/sync/waitgroup.go:238 +0x72\n  testing.tRunner()\n      /usr/local/go/src/testing/testing.go:2195 +0x21c\n  testing.(*T).Run.gowrap1()\n      /usr/local/go/src/testing/testing.go:2260 +0x38\n\nGoroutine 11 (running) created at:\n  sync.(*WaitGroup).Go()\n      /usr/local/go/src/sync/waitgroup.go:238 +0x72\n  testing.tRunner()\n      /usr/local/go/src/testing/testing.go:2195 +0x21c\n  testing.(*T).Run.gowrap1()\n      /usr/local/go/src/testing/testing.go:2260 +0x38\n==================\n==================\nWARNING: DATA RACE\nWrite at 0x00c000114168 by goroutine 10:\n  stats.(*Stats).Add()\n      /tmp/go-playbook/stats/stats.go:9 +0x4c\n  stats.TestStatsFromManyGoroutines.func1()\n      /tmp/go-playbook/stats/stats_test.go:15 +0x35\n\nPrevious write at 0x00c000114168 by goroutine 11:\n  stats.(*Stats).Add()\n      /tmp/go-playbook/stats/stats.go:9 +0x4c\n  stats.TestStatsFromManyGoroutines.func1()\n      /tmp/go-playbook/stats/stats_test.go:15 +0x35\n\nGoroutine 10 (running) created at:\n  sync.(*WaitGroup).Go()\n      /usr/local/go/src/sync/waitgroup.go:238 +0x72\n  testing.tRunner()\n      /usr/local/go/src/testing/testing.go:2195 +0x21c\n  testing.(*T).Run.gowrap1()\n      /usr/local/go/src/testing/testing.go:2260 +0x38\n\nGoroutine 11 (running) created at:\n  sync.(*WaitGroup).Go()\n      /usr/local/go/src/sync/waitgroup.go:238 +0x72\n  testing.tRunner()\n      /usr/local/go/src/testing/testing.go:2195 +0x21c\n  testing.(*T).Run.gowrap1()\n      /usr/local/go/src/testing/testing.go:2260 +0x38\n==================\n--- FAIL: TestStatsFromManyGoroutines (0.00s)\n    testing.go:1867: race detected during execution of test\nFAIL\nexit status 1\nFAIL\tstats\t0.012s",
+    "exit": 1
+  },
+  "972855f3bc3e1f56": {},
+  "379e1006733f9322": {},
+  "2d6ba291927b2b4e": {},
+  "8228e24f4b9ea49b": {},
+  "6ae34dcde9d53dd4": {},
+  "074356f9e5ed2e4c": {
+    "test": "=== RUN   TestAverageTenths\n--- PASS: TestAverageTenths (0.00s)\n=== RUN   TestGroup\n--- PASS: TestGroup (0.00s)\nPASS\nok  \tgithub.com/you/worker\t0.003s",
+    "exit": 0
+  },
+  "37e5b2b57987d0c3": {},
+  "ab272eb9346dc533": {
+    "output": "level=INFO msg=loaded evaluations=2 skipped=0\nlevel=INFO msg=done saved=2 failed=0\n{\"analysed\":[{\"id\":1042,\"average_tenths\":43,\"positive\":1,\"negative\":1,\"neutral\":0},{\"id\":1043,\"average_tenths\":30,\"positive\":0,\"negative\":2,\"neutral\":0}],\"failed\":[]}",
+    "exit": 0
+  },
+  "b421c387c831e989": {
+    "output": "level=INFO msg=loaded evaluations=3 skipped=2\nlevel=INFO msg=done saved=3 failed=2\n{\"analysed\":[{\"id\":1042,\"average_tenths\":43,\"positive\":1,\"negative\":1,\"neutral\":0},{\"id\":1043,\"average_tenths\":30,\"positive\":0,\"negative\":2,\"neutral\":0},{\"id\":1045,\"average_tenths\":50,\"positive\":2,\"negative\":0,\"neutral\":0}],\"failed\":[{\"id\":1044,\"reason\":\"no answers\",\"retryable\":false},{\"id\":9999,\"reason\":\"no such evaluation\",\"retryable\":false}]}",
+    "exit": 3
+  },
+  "2385aeb93b08cc2d": {
+    "output": "level=INFO msg=loaded evaluations=2 skipped=0\nlevel=WARN msg=retrying evaluation_id=1042 attempt=1 reason=\"analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\nlevel=WARN msg=retrying evaluation_id=1046 attempt=1 reason=\"analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\nlevel=WARN msg=retrying evaluation_id=1042 attempt=2 reason=\"analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\nlevel=WARN msg=retrying evaluation_id=1046 attempt=2 reason=\"analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"\nlevel=ERROR msg=\"run failed\" err=\"the analysis API is unavailable, nothing was written: analysis API unreachable: Post \\\"http://127.0.0.1:8999/api/analyse\\\": dial tcp 127.0.0.1:8999: connect: connection refused\"",
+    "exit": 1
+  },
+  "16413373d94d13f8": {
+    "output": "level=ERROR msg=\"job rejected\" err=\"the job is not valid: json: cannot unmarshal JSON string into Go []int64 within \\\"/evaluation_ids\\\"\"",
+    "exit": 2
+  },
+  "16a5e5592ace8fa6": {
+    "output": "level=ERROR msg=\"run failed\" err=\"ANALYSIS_URL is not set\"",
+    "exit": 1
+  },
+  "becaf01eb3543e2b": {
+    "output": "level=ERROR msg=\"run failed\" err=\"connecting to the database: failed to connect to `user=postgres database=nordic`:\\n\\t127.0.0.1:5999 (127.0.0.1): dial error: dial tcp 127.0.0.1:5999: connect: connection refused\\n\\t127.0.0.1:5999 (127.0.0.1): dial error: dial tcp 127.0.0.1:5999: connect: connection refused\"",
+    "exit": 1
+  },
+  "279b864f9c6d0008": {
+    "output": "save failed: saving evaluation 1045: ERROR: could not extend file: No space left on device (simulated for evaluation 1045) (SQLSTATE P0001)\n  #1042: analysed\n  #1043: analysed\n  #1045: pending",
+    "exit": 0
+  },
+  "85a55494119e311a": {
+    "output": "save failed: saving evaluation 1045: ERROR: could not extend file: No space left on device (simulated for evaluation 1045) (SQLSTATE P0001)\n  #1042: pending\n  #1043: pending\n  #1045: pending",
+    "exit": 0
+  },
+  "76cb90bd198d9b22": {
+    "output": "scores: [0 0 0]",
+    "exit": 0
+  },
+  "76fd35c41cd623ce": {
+    "output": "scores: [6 0 2]",
+    "exit": 0
+  },
+  "1ed2d0e523d78710": {
+    "output": "saving {Positive:0 Negative:0}",
+    "exit": 0
+  },
+  "ce8a44b7d1f86f33": {
+    "output": "the analysis API answered 503 Service Unavailable - retry later\nexit status 1",
+    "exit": 1
+  },
+  "0fd1e9c1c262a225": {
+    "output": "analysing 2 evaluations...\n{\"analysed\":[1042,1043]}",
+    "exit": 0
+  },
+  "66b777f7d0ec1961": {
+    "output": "time=2026-12-03T18:57:42.959+02:00 level=INFO msg=analysing evaluations=2\n{\"analysed\":[1042,1043]}",
+    "exit": 0
+  },
+  "be337f44924fa314": {
+    "output": "took 3s\nstatus: 200",
+    "exit": 0
+  },
+  "5bd8f0fbb967f5e1": {
+    "output": "took 500ms\nGet \"http://127.0.0.1:8000/api/slow\": context deadline exceeded\nexit status 1",
+    "exit": 1
   }
 }
