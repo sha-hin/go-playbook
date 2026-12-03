@@ -242,7 +242,7 @@ func main() {
           run: true,
           after: [
             '`||` is “or” and `&&` is “and”, as in PHP. `parseGuests` reads top to bottom: each check that fails returns at once, and the last line is the success. `report` has no result type at all: a function that returns nothing just leaves it out, and `return` stops it early.',
-            'Here the error from `strconv.Atoi` is replaced by a clearer message of our own, so the original detail is lost. [Wrapping errors](L#10) keeps both, in Week 2.',
+            'Here the error from `strconv.Atoi` is replaced by a clearer message of our own, so the original detail is lost. Wrapping errors keeps both; Week 2 covers it.',
           ],
         },
       ],

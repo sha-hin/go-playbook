@@ -231,7 +231,7 @@
 }</code></pre>
 </div><div class="output"><span>$ go run .</span><pre><code>guests: 4
 error: guests must be a number, got &quot;four&quot;
-error: guests must be between 1 and 6, got 12</code></pre></div><p><code>||</code> is “or” and <code>&amp;&amp;</code> is “and”, as in PHP. <code>parseGuests</code> reads top to bottom: each check that fails returns at once, and the last line is the success. <code>report</code> has no result type at all: a function that returns nothing just leaves it out, and <code>return</code> stops it early.</p><p>Here the error from <code>strconv.Atoi</code> is replaced by a clearer message of our own, so the original detail is lost. <a href="../10-error-wrapping/">Wrapping errors</a> keeps both, in Week 2.</p></div></div></section>
+error: guests must be between 1 and 6, got 12</code></pre></div><p><code>||</code> is “or” and <code>&amp;&amp;</code> is “and”, as in PHP. <code>parseGuests</code> reads top to bottom: each check that fails returns at once, and the last line is the success. <code>report</code> has no result type at all: a function that returns nothing just leaves it out, and <code>return</code> stops it early.</p><p>Here the error from <code>strconv.Atoi</code> is replaced by a clearer message of our own, so the original detail is lost. Wrapping errors keeps both; Week 2 covers it.</p></div></div></section>
 <section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
 <div class="filehead"><span class="path">GuestParser.php</span></div>
 <pre class="code"><code>&lt;?php
