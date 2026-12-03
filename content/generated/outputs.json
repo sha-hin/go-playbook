@@ -1680,5 +1680,250 @@
       }
     ],
     "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\ntime=2026-12-03T21:16:06.992+02:00 level=ERROR msg=\"apikeys: NORDIC_API_KEY is not set\" method=GET path=/api/bookings/5522 location=/tmp/go-playbook/app/apikeys/apikeys.go:20 type=*errors.errorString request_id=37d3f0fc420562eb249d16d58714e555\nGET     500  /api/bookings/5522  0.3ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "191c113d1bc7ec93": {},
+  "05c9e9ce5cadd33d": {},
+  "7b26dd6831ab2b92": {
+    "commands": [
+      {
+        "args": [
+          "migrate"
+        ],
+        "out": "Migrating `0001_01_01_000000_create_users_table`...\nMigrating `0001_01_01_000001_create_cache_table`...\nMigrating `0001_01_01_000002_create_jobs_table`...\nMigrating `2026_12_04_090000_create_properties_table`...\nMigrating `2026_12_04_090100_create_bookings_table`...\n5 migrations ran.",
+        "exit": 0
+      },
+      {
+        "args": [
+          "migrate:status"
+        ],
+        "out": "Migration                                  Batch  Status\n0001_01_01_000000_create_users_table       1      ran\n0001_01_01_000001_create_cache_table       1      ran\n0001_01_01_000002_create_jobs_table        1      ran\n2026_12_04_090000_create_properties_table  1      ran\n2026_12_04_090100_create_bookings_table    1      ran",
+        "exit": 0
+      }
+    ]
+  },
+  "bba5ec8cf2e642dd": {},
+  "729dfcce465a122c": {
+    "commands": [
+      {
+        "args": [
+          "db:seed"
+        ],
+        "out": "bookings  6.3ms\nDatabase seeded.",
+        "exit": 0
+      }
+    ]
+  },
+  "63554ae19e78427e": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings?status=pending"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 422\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 166f5e048df7db78aa080b5f59e54a9a\n\n{\"data\":[{\"id\":3,\"property_id\":2,\"guest\":\"Sara\",\"email\":\"sara@example.com\",\"check_in\":\"2027-01-20\",\"nights\":2,\"status\":\"pending\",\"created_at\":\"2026-12-03T19:26:18.861794Z\",\"updated_at\":\"2026-12-03T19:26:18.861794Z\"},{\"id\":2,\"property_id\":1,\"guest\":\"Omar\",\"email\":\"omar@example.com\",\"check_in\":\"2027-02-02\",\"nights\":7,\"status\":\"pending\",\"created_at\":\"2026-12-03T19:26:18.86122Z\",\"updated_at\":\"2026-12-03T19:26:18.86122Z\"}]}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nGET     200  /api/bookings  9.7ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "ee2236234d2730a4": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/2"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 215\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 06e4a952434d696a6811e18cb9a82bda\n\n{\"data\":{\"id\":2,\"property_id\":1,\"guest\":\"Omar\",\"email\":\"omar@example.com\",\"check_in\":\"2027-02-02\",\"nights\":7,\"status\":\"pending\",\"created_at\":\"2026-12-03T19:26:29.161171Z\",\"updated_at\":\"2026-12-03T19:26:29.161171Z\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/99"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Length: 54\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: a464179b3fd13a6dfbe059b0d0727a43\n\n{\"message\":\"db: no row in bookings matched the query\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/abc"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Length: 54\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: d242c7aa7054a0cbbbb2613740d01cb1\n\n{\"message\":\"db: no row in bookings matched the query\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nGET     200  /api/bookings/2  8.4ms\nGET     404  /api/bookings/99  0.8ms\nGET     404  /api/bookings/abc  0.1ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "aaafeac9359ac6fe": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"property_id\":2,\"guest\":\"Ali\",\"email\":\"ali@example.com\",\"check_in\":\"2027-03-01\",\"nights\":2}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 201 Created\nContent-Length: 213\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: e7ef2e13ec7f411d3ff217ca65008b9a\n\n{\"data\":{\"id\":4,\"property_id\":2,\"guest\":\"Ali\",\"email\":\"ali@example.com\",\"check_in\":\"2027-03-01\",\"nights\":2,\"status\":\"pending\",\"created_at\":\"2026-12-03T19:26:39.812063Z\",\"updated_at\":\"2026-12-03T19:26:39.812063Z\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"property_id\":9,\"guest\":\"Ali\",\"email\":\"ali@example.com\",\"check_in\":\"2027-03-01\",\"nights\":2}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 422 Unprocessable Entity\nContent-Length: 116\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 57d808cbbd1916054e386f56b96f2600\n\n{\"message\":\"The selected property id is invalid.\",\"errors\":{\"property_id\":[\"The selected property id is invalid.\"]}}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    201  /api/bookings  12.5ms\nPOST    422  /api/bookings  2.4ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "0ef5ec0e43fd95cb": {},
+  "0b4e0914bc7f88e5": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/2"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 358\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 9562bfe11e613fb25ec77cb993ef84c1\n\n{\"data\":{\"id\":2,\"property_id\":1,\"guest\":\"Omar\",\"email\":\"omar@example.com\",\"check_in\":\"2027-02-02\",\"nights\":7,\"status\":\"pending\",\"created_at\":\"2026-12-03T19:26:52.454092Z\",\"updated_at\":\"2026-12-03T19:26:52.454092Z\",\"property\":{\"id\":1,\"name\":\"Fjord Cabin\",\"city\":\"Bergen\",\"created_at\":\"2026-12-03T19:26:52.450952Z\",\"updated_at\":\"2026-12-03T19:26:52.450952Z\"}}}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\ntime=2026-12-03T21:26:52.674+02:00 level=DEBUG msg=query sql=\"select \\\"bookings\\\".* from \\\"bookings\\\" where \\\"bookings\\\".\\\"id\\\" = $1 limit 1\" duration_ms=6.819 dialect=postgres request_id=9562bfe11e613fb25ec77cb993ef84c1\ntime=2026-12-03T21:26:52.675+02:00 level=DEBUG msg=query sql=\"select \\\"properties\\\".*, \\\"properties\\\".\\\"id\\\" as \\\"laravel_parent\\\" from \\\"properties\\\" where \\\"properties\\\".\\\"id\\\" in ($1)\" duration_ms=0.514 dialect=postgres request_id=9562bfe11e613fb25ec77cb993ef84c1\nGET     200  /api/bookings/2  8.0ms\nStopping. Waiting up to 20s for the work in progress.\ntime=2026-12-03T21:26:52.677+02:00 level=DEBUG msg=\"command finished\" exit_code=0 duration_ms=208.776"
+  },
+  "ad041941d04f08dd": {},
+  "ba98d270e07287c6": {},
+  "f565ee8e9c9d9016": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"channel\":\"email\"}",
+          "http://127.0.0.1:8080/api/bookings/2/reminders"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 46\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 8bc297d44e0dd87694cfe360009235a0\n\n{\"job\":\"01a23d63-177a-7c5c-b803-5e9c79dcb6a4\"}"
+      },
+      {
+        "wait": 4000
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    202  /api/bookings/2/reminders  10.0ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\njobs.SendReminder  9.9ms"
+      }
+    ],
+    "after": []
+  },
+  "873be0aeb6d6ec40": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"channel\":\"email\"}",
+          "http://127.0.0.1:8080/api/bookings/2/reminders"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 46\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 47df93e85ad2abe320b78b493583f174\n\n{\"job\":\"01a23d63-54dc-72c4-babd-029d234fd73e\"}"
+      },
+      {
+        "wait": 10000
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    202  /api/bookings/2/reminders  10.2ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\ntime=2026-12-03T21:30:51.699+02:00 level=WARN msg=\"the job failed and will be retried: httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused\" attempt=1 retry_in=1s job=app/jobs.SendReminder job_id=01a23d63-54dc-72c4-babd-029d234fd73e\njobs.SendReminder retrying  2.4ms\nhttpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused\ntime=2026-12-03T21:30:54.724+02:00 level=WARN msg=\"the job failed and will be retried: httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused\" attempt=2 retry_in=2s job=app/jobs.SendReminder job_id=01a23d63-54dc-72c4-babd-029d234fd73e\njobs.SendReminder retrying  1.6ms\nhttpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused\ntime=2026-12-03T21:30:57.750+02:00 level=ERROR msg=\"httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused\" attempt=3 location=/tmp/go-playbook/app/jobs/send_reminder.go:29 type=*httpclient.ConnectionError job=app/jobs.SendReminder job_id=01a23d63-54dc-72c4-babd-029d234fd73e\njobs.SendReminder failed  3.6ms\nhttpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused"
+      }
+    ],
+    "after": [
+      {
+        "args": [
+          "queue:failed"
+        ],
+        "out": "ID                                    Queue             Job                Failed at\n01a23d63-54dc-72c4-babd-029d234fd73e  database:default  jobs.SendReminder  2026-12-03 21:30:57",
+        "exit": 0
+      }
+    ]
+  },
+  "6ac9bda11a197ada": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"channel\":\"fax\"}",
+          "http://127.0.0.1:8080/api/bookings/3/reminders"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 46\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: c342e7c06044a3f9fd282f1ce65af63b\n\n{\"job\":\"01a23d63-9955-7701-a5b4-ff84b3870a04\"}"
+      },
+      {
+        "wait": 4000
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    202  /api/bookings/3/reminders  9.2ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\ntime=2026-12-03T21:31:09.240+02:00 level=ERROR msg=\"reminder for booking 3 refused with 422: {\\\"message\\\":\\\"The selected channel is invalid.\\\",\\\"errors\\\":{\\\"channel\\\":[\\\"The selected channel is invalid.\\\"]}}\" attempt=1 location=/tmp/go-playbook/app/jobs/send_reminder.go:29 type=*errors.errorString job=app/jobs.SendReminder job_id=01a23d63-9955-7701-a5b4-ff84b3870a04\njobs.SendReminder failed  8.4ms\nreminder for booking 3 refused with 422: {\"message\":\"The selected channel is invalid.\",\"errors\":{\"channel\":[\"The selected channel is invalid.\"]}}"
+      }
+    ],
+    "after": [
+      {
+        "args": [
+          "queue:failed"
+        ],
+        "out": "ID                                    Queue             Job                Failed at\n01a23d63-9955-7701-a5b4-ff84b3870a04  database:default  jobs.SendReminder  2026-12-03 21:31:09",
+        "exit": 0
+      }
+    ]
+  },
+  "9be4ed4bd8487b54": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/stats"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 42\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 81d41dc3fd047064efb499f10bfcfce5\n\n{\"pending\":2,\"confirmed\":1,\"properties\":2}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\ntime=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=\"select count(*) from \\\"properties\\\"\" duration_ms=12.851 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5\ntime=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=\"select count(*) from \\\"bookings\\\" where \\\"bookings\\\".\\\"status\\\" = $1\" duration_ms=13.183 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5\ntime=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=\"select count(*) from \\\"bookings\\\" where \\\"bookings\\\".\\\"status\\\" = $1\" duration_ms=13.297 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5\nGET     200  /api/stats  13.8ms\nStopping. Waiting up to 20s for the work in progress.\ntime=2026-12-03T21:31:22.763+02:00 level=DEBUG msg=\"command finished\" exit_code=0 duration_ms=215.591"
   }
 }

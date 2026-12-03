@@ -251,9 +251,16 @@ async function checkApp(b, key, where) {
   if (b.lint) result.lint = { vet: clean(vet.stderr), staticcheck: clean(sc.stdout + sc.stderr) };
 
   if (b.run) {
-    const reset = spawnSync('psql', ['postgres://postgres@127.0.0.1:5432/postgres', '-q', '-v', 'ON_ERROR_STOP=1'], {
+    const resetApp = () => spawnSync('psql', ['postgres://postgres@127.0.0.1:5432/postgres', '-q', '-v', 'ON_ERROR_STOP=1'], {
       input: 'DROP DATABASE IF EXISTS laravel WITH (FORCE);\nCREATE DATABASE laravel;\n', encoding: 'utf8', env: { ...process.env, PGOPTIONS: '--client-min-messages=warning' },
     });
+    let reset = resetApp();
+    // A sandbox may stop Postgres while it sits idle: start it once and try again.
+    if (reset.status !== 0 && /Connection refused/.test(reset.stderr)) {
+      spawnSync('service', ['postgresql', 'start'], { encoding: 'utf8' });
+      await new Promise(r => setTimeout(r, 2000));
+      reset = resetApp();
+    }
     if (reset.status !== 0) { failures.push(`${where}: cannot reset the app's database (is Postgres running?):\n${reset.stderr}`); return; }
     if (b.db) {
       const extra = spawnSync('psql', ['postgres://postgres@127.0.0.1:5432/laravel', '-q', '-v', 'ON_ERROR_STOP=1'], { input: b.db, encoding: 'utf8', env: { ...process.env, PGOPTIONS: '--client-min-messages=warning' } });

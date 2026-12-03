@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Queues and tasks: Go for PHP developers, week 6 day 4 | Go Playbook</title>
+<meta name="description" content="Week 6, Day 4 of Go for PHP developers: Laravel Go queues and tasks. A job as a struct with a Handle method and a model field, queue.Dispatch, the queue:work worker, retries with Tries and Backoff, queue.Fail for a failure that retrying cannot fix, queue:failed, and several queries at once with task.Run.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/39-lg-queues-tasks/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Queues and tasks: Go for PHP developers, week 6 day 4 | Go Playbook">
+<meta property="og:description" content="Week 6, Day 4 of Go for PHP developers: Laravel Go queues and tasks. A job as a struct with a Handle method and a model field, queue.Dispatch, the queue:work worker, retries with Tries and Backoff, queue.Fail for a failure that retrying cannot fix, queue:failed, and several queries at once with task.Run.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/39-lg-queues-tasks/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Queues and tasks: Go for PHP developers, week 6 day 4 | Go Playbook">
+<meta name="twitter:description" content="Week 6, Day 4 of Go for PHP developers: Laravel Go queues and tasks. A job as a struct with a Handle method and a model field, queue.Dispatch, the queue:work worker, retries with Tries and Backoff, queue.Fail for a failure that retrying cannot fix, queue:failed, and several queries at once with task.Run.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 6, Day 4: Queues and tasks","description":"Week 6, Day 4 of Go for PHP developers: Laravel Go queues and tasks. A job as a struct with a Handle method and a model field, queue.Dispatch, the queue:work worker, retries with Tries and Backoff, queue.Fail for a failure that retrying cannot fix, queue:failed, and several queries at once with task.Run.","url":"https://sha-hin.github.io/go-playbook/39-lg-queues-tasks/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/39-lg-queues-tasks/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["queues","jobs","task","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 6, Day 4: Queues and tasks","item":"https://sha-hin.github.io/go-playbook/39-lg-queues-tasks/"}]}]}</script>
+</head>
+<body data-page="39-lg-queues-tasks" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 6 · Laravel Go › Day 4 · lesson 39 of 42 · 25 min reading + 60 min practice</p>
+<h1>Queues and tasks</h1>
+<p class="subtitle">Jobs as structs with a Handle method, retries, and several queries at once with the task package.</p>
+<p class="tags"><span class="ptag">queues</span><span class="ptag">jobs</span><span class="ptag">task</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#a-queued-job">A queued job</a></li><li><a href="#when-a-job-fails">When a job fails</a></li><li><a href="#tasks">Tasks</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>Week 4 built a Go worker that a Laravel queue fed (<a href="../27-worker/">the worker lesson</a>), and Week 5 ran work in the background of a service and had to make it survive a restart (<a href="../34-service/">the service lesson</a>). Laravel Go has a queue of its own, with the same shape as Laravel’s: jobs stored in the <code>jobs</code> table, a worker command, retries, and failed jobs.</p><p>Today a job that asks the PHP Laravel app to send a guest a reminder, the ways it can fail, and the <code>task</code> package for work that must finish inside the request.</p></section>
+<section id="a-queued-job"><h2>A queued job</h2><div class="blocks"><div class="block"><h3>1. A job is a struct with Handle</h3><p>A job is a struct with a <code>Handle(ctx) error</code> method. Its exported fields are stored as JSON in the <code>jobs</code> table until a worker runs it, so a job carries data, never a connection or a client:</p><div class="codebox">
+<div class="filehead"><span class="path">jobs/send_reminder.go</span></div>
+<pre class="code"><code><span class="k">package</span> jobs
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/httpclient&quot;</span>
+
+	<span class="s">&quot;app/models&quot;</span>
+	<span class="s">&quot;app/services&quot;</span>
+)
+
+<span class="c">// SendReminder asks the Laravel app to remind a guest of their booking.</span>
+<span class="k">type</span> <span class="t">SendReminder</span> <span class="k">struct</span> {
+	Booking models.Booking <span class="s">`queue:&quot;model&quot;`</span>
+	Channel <span class="k">string</span>
+}
+
+<span class="k">func</span> (j <span class="t">SendReminder</span>) <span class="f">Handle</span>(ctx context.Context) <span class="k">error</span> {
+	url := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%s/api/bookings/%d/reminders&quot;</span>, services.<span class="f">From</span>(ctx).LaravelURL, j.Booking.ID)
+
+	res, err := httpclient.<span class="f">JSON</span>(<span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;channel&quot;</span>: j.Channel}).<span class="f">Post</span>(ctx, url)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> err
+	}
+	<span class="k">if</span> res.<span class="f">Failed</span>() {
+		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reminder for booking %d: Laravel answered %d: %s&quot;</span>, j.Booking.ID, res.Status, res.<span class="f">Text</span>())
+	}
+
+	<span class="k">return</span> <span class="k">nil</span>
+}</code></pre>
+</div><p><code>queue:&quot;model&quot;</code> stores only the booking’s ID; before <code>Handle</code> runs, the worker loads the row again, so the job works with fresh data, like Laravel’s <code>SerializesModels</code>. If the row is gone by then, the worker deletes the job without running it.</p><p><code>httpclient</code> is Laravel’s <code>Http</code> facade: <code>JSON(body).Post(ctx, url)</code> sends the request and reads the whole response. As with <code>net/http</code> (<a href="../24-context-http/">the HTTP client lesson</a>), a 4xx or 5xx is a response, not an error, so <code>res.Failed()</code> is checked by hand. Returning an error fails the attempt.</p><p><code>laravel make:job SendReminder</code> writes the file and adds <code>SendReminder{}</code> to <code>jobs.All</code> in <code>jobs/jobs.go</code>; a job missing from that list cannot be dispatched.</p></div><div class="block"><h3>2. Where the job finds the Laravel app</h3><p>The job reaches the URL through the services, from its <code>ctx</code>, the same way a handler does:</p><div class="codebox">
+<div class="filehead"><span class="path">services/services.go</span></div>
+<pre class="code"><code><span class="k">package</span> services
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+
+	laravel <span class="s">&quot;go.laravel.com&quot;</span>
+	<span class="s">&quot;go.laravel.com/config&quot;</span>
+)
+
+<span class="k">type</span> <span class="t">Services</span> <span class="k">struct</span> {
+	<span class="c">// LaravelURL is the base URL of the PHP Laravel app that sends guests their reminders.</span>
+	LaravelURL <span class="k">string</span>
+}
+
+<span class="k">func</span> <span class="f">New</span>(env *config.Env, app *laravel.App) <span class="t">Services</span> {
+	<span class="k">return</span> <span class="t">Services</span>{
+		LaravelURL: env.<span class="f">String</span>(<span class="s">&quot;LARAVEL_URL&quot;</span>, <span class="s">&quot;http://127.0.0.1:8000&quot;</span>),
+	}
+}
+
+<span class="k">func</span> <span class="f">From</span>(ctx context.Context) *<span class="t">Services</span> {
+	<span class="k">return</span> laravel.<span class="f">ServicesOf</span>[*<span class="t">Services</span>](ctx)
+}</code></pre>
+</div><p>A job’s fields hold data; what lives as long as the app (a URL, a client, a key) comes from <code>services.From(ctx)</code>. The fallback is the stand-in PHP API on port 8000.</p></div><div class="block"><h3>3. Dispatching, and the worker</h3><p>A handler validates, dispatches, and answers 202 with the job’s ID. A worker in another process runs the job, here <code>./app queue:work</code> next to the server:</p><div class="codebox">
+<div class="filehead"><span class="path">handlers/reminders/reminders.go</span></div>
+<pre class="code"><code><span class="k">package</span> reminders
+
+<span class="k">import</span> (
+	<span class="s">&quot;net/http&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/model&quot;</span>
+	<span class="s">&quot;go.laravel.com/queue&quot;</span>
+	<span class="s">&quot;go.laravel.com/validation&quot;</span>
+	<span class="s">&quot;go.laravel.com/validation/rule&quot;</span>
+	<span class="s">&quot;go.laravel.com/web&quot;</span>
+
+	<span class="s">&quot;app/jobs&quot;</span>
+	<span class="s">&quot;app/models&quot;</span>
+)
+
+<span class="k">type</span> <span class="t">StoreReminder</span> <span class="k">struct</span> {
+	Channel <span class="k">string</span> <span class="s">`json:&quot;channel&quot;`</span>
+}
+
+<span class="k">func</span> (f *<span class="t">StoreReminder</span>) <span class="f">Rules</span>() validation.Rules {
+	<span class="k">return</span> validation.<span class="f">For</span>(f,
+		rule.<span class="f">Field</span>(&amp;f.Channel, rule.Required, rule.<span class="f">Max</span>(<span class="n">20</span>)),
+	)
+}
+
+<span class="k">func</span> <span class="f">Store</span>(r *web.Request) *web.Response {
+	booking, err := model.<span class="f">FromRoute</span>[models.Booking](r, <span class="s">&quot;booking&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+
+	form, err := r.<span class="f">Validate</span>[StoreReminder]()
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+
+	id, err := queue.<span class="f">Dispatch</span>(r, jobs.<span class="t">SendReminder</span>{Booking: booking, Channel: form.Channel})
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+
+	<span class="k">return</span> web.<span class="f">JSON</span>(<span class="k">map</span>[<span class="k">string</span>]queue.<span class="t">JobID</span>{<span class="s">&quot;job&quot;</span>: id}).<span class="f">WithStatus</span>(http.StatusAccepted)
+}</code></pre>
+</div><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;channel&quot;:&quot;email&quot;}' http://127.0.0.1:8080/api/bookings/2/reminders</span><pre><code><span class="g">HTTP/1.1 202 Accepted</span>
+<span class="t">Content-Length</span>: 46
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: 8bc297d44e0dd87694cfe360009235a0
+
+{<span class="s">&quot;job&quot;</span>:<span class="s">&quot;01a23d63-177a-7c5c-b803-5e9c79dcb6a4&quot;</span>}</code></pre></div><p class="wait">4 s later:</p><div class="output"><span>the log of ./app (the server), after Ctrl-C</span><pre><code>Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.
+POST    202  /api/bookings/2/reminders  10.0ms
+Stopping. Waiting up to 20s for the work in progress.</code></pre></div><div class="output"><span>the log of ./app queue:work, after Ctrl-C</span><pre><code>Processing jobs from `database:default`. Press Ctrl+C to stop.
+jobs.SendReminder  9.9ms</code></pre></div><p><code>queue.Dispatch(r, job)</code> inserts the job into the <code>jobs</code> table (<code>QUEUE_CONNECTION=database</code> in <code>.env</code>) and returns its ID, a UUID. The request is done in milliseconds; the call to Laravel happens in the worker, which logged the job’s name and how long it took.</p><p><code>laravel dev</code> starts the server, a worker and Vite together. In production the worker is its own process, kept running by your process manager, as <code>php artisan queue:work</code> is.</p></div></div></section>
+<section id="when-a-job-fails"><h2>When a job fails</h2><div class="blocks"><div class="block"><h3>4. Retries with backoff</h3><p>By default a job that returns an error is tried <b>once</b>. A <code>JobOptions</code> method changes that, like a PHP job’s <code>$tries</code>, <code>$backoff</code> and <code>$timeout</code>:</p><div class="codebox">
+<div class="filehead"><span class="path">jobs/send_reminder.go</span></div>
+<pre class="code"><code><span class="k">package</span> jobs
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/httpclient&quot;</span>
+	<span class="s">&quot;go.laravel.com/queue&quot;</span>
+
+	<span class="s">&quot;app/models&quot;</span>
+	<span class="s">&quot;app/services&quot;</span>
+)
+
+<span class="c">// SendReminder asks the Laravel app to remind a guest of their booking.</span>
+<span class="k">type</span> <span class="t">SendReminder</span> <span class="k">struct</span> {
+	Booking models.Booking <span class="s">`queue:&quot;model&quot;`</span>
+	Channel <span class="k">string</span>
+}
+
+<span class="k">func</span> (SendReminder) <span class="f">JobOptions</span>() queue.Options {
+	<span class="k">return</span> queue.<span class="t">Options</span>{
+		Tries:   <span class="n">3</span>,
+		Backoff: []time.<span class="t">Duration</span>{time.Second, <span class="n">2</span> * time.Second},
+		Timeout: <span class="n">30</span> * time.Second,
+	}
+}
+
+<span class="k">func</span> (j <span class="t">SendReminder</span>) <span class="f">Handle</span>(ctx context.Context) <span class="k">error</span> {
+	url := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%s/api/bookings/%d/reminders&quot;</span>, services.<span class="f">From</span>(ctx).LaravelURL, j.Booking.ID)
+
+	res, err := httpclient.<span class="f">JSON</span>(<span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;channel&quot;</span>: j.Channel}).<span class="f">Post</span>(ctx, url)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> err
+	}
+	<span class="k">if</span> res.<span class="f">Failed</span>() {
+		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reminder for booking %d: Laravel answered %d: %s&quot;</span>, j.Booking.ID, res.Status, res.<span class="f">Text</span>())
+	}
+
+	<span class="k">return</span> <span class="k">nil</span>
+}</code></pre>
+</div><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;channel&quot;:&quot;email&quot;}' http://127.0.0.1:8080/api/bookings/2/reminders</span><pre><code><span class="g">HTTP/1.1 202 Accepted</span>
+<span class="t">Content-Length</span>: 46
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: 47df93e85ad2abe320b78b493583f174
+
+{<span class="s">&quot;job&quot;</span>:<span class="s">&quot;01a23d63-54dc-72c4-babd-029d234fd73e&quot;</span>}</code></pre></div><p class="wait">10 s later:</p><div class="output"><span>the log of ./app (the server), after Ctrl-C</span><pre><code>Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.
+POST    202  /api/bookings/2/reminders  10.2ms
+Stopping. Waiting up to 20s for the work in progress.</code></pre></div><div class="output"><span>the log of ./app queue:work, after Ctrl-C</span><pre><code>Processing jobs from `database:default`. Press Ctrl+C to stop.
+time=2026-12-03T21:30:51.699+02:00 level=WARN msg=&quot;the job failed and will be retried: httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused&quot; attempt=1 retry_in=1s job=app/jobs.SendReminder job_id=01a23d63-54dc-72c4-babd-029d234fd73e
+jobs.SendReminder retrying  2.4ms
+httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused
+time=2026-12-03T21:30:54.724+02:00 level=WARN msg=&quot;the job failed and will be retried: httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused&quot; attempt=2 retry_in=2s job=app/jobs.SendReminder job_id=01a23d63-54dc-72c4-babd-029d234fd73e
+jobs.SendReminder retrying  1.6ms
+httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused
+time=2026-12-03T21:30:57.750+02:00 level=ERROR msg=&quot;httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused&quot; attempt=3 location=/tmp/go-playbook/app/jobs/send_reminder.go:29 type=*httpclient.ConnectionError job=app/jobs.SendReminder job_id=01a23d63-54dc-72c4-babd-029d234fd73e
+jobs.SendReminder failed  3.6ms
+httpclient: the request to http://127.0.0.1:8001/api/bookings/2/reminders failed: dial tcp 127.0.0.1:8001: connect: connection refused</code></pre></div><div class="output"><span>$ ./app queue:failed</span><pre><code>ID                                    Queue             Job                Failed at
+01a23d63-54dc-72c4-babd-029d234fd73e  database:default  jobs.SendReminder  2026-12-03 21:30:57</code></pre></div><p>Here <code>LARAVEL_URL</code> points at a port where nothing listens, so every attempt is a connection error. The worker logs each failed attempt as a warning with <code>retry_in</code>: 1 s after the first, 2 s after the second. After the third it is a failed job, and <code>queue:failed</code> lists it.</p><p><code>Timeout</code> ends the attempt’s <code>ctx</code> after 30 s. Go cannot stop a goroutine from outside, so the timeout works only because the HTTP call takes <code>ctx</code>: pass it to everything the job waits on.</p></div><div class="block"><h3>5. A failure that retrying cannot fix</h3><p>The PHP app answers 422 for a channel it does not know. Sending the same request again gets the same 422, so retrying only delays the failure. <code>queue.Fail(err)</code> fails the job permanently, at once:</p><div class="codebox">
+<div class="filehead"><span class="path">jobs/send_reminder.go</span></div>
+<pre class="code"><code><span class="k">package</span> jobs
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;time&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/httpclient&quot;</span>
+	<span class="s">&quot;go.laravel.com/queue&quot;</span>
+
+	<span class="s">&quot;app/models&quot;</span>
+	<span class="s">&quot;app/services&quot;</span>
+)
+
+<span class="c">// SendReminder asks the Laravel app to remind a guest of their booking.</span>
+<span class="k">type</span> <span class="t">SendReminder</span> <span class="k">struct</span> {
+	Booking models.Booking <span class="s">`queue:&quot;model&quot;`</span>
+	Channel <span class="k">string</span>
+}
+
+<span class="k">func</span> (SendReminder) <span class="f">JobOptions</span>() queue.Options {
+	<span class="k">return</span> queue.<span class="t">Options</span>{
+		Tries:   <span class="n">3</span>,
+		Backoff: []time.<span class="t">Duration</span>{time.Second, <span class="n">2</span> * time.Second},
+		Timeout: <span class="n">30</span> * time.Second,
+	}
+}
+
+<span class="k">func</span> (j <span class="t">SendReminder</span>) <span class="f">Handle</span>(ctx context.Context) <span class="k">error</span> {
+	url := fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%s/api/bookings/%d/reminders&quot;</span>, services.<span class="f">From</span>(ctx).LaravelURL, j.Booking.ID)
+
+	res, err := httpclient.<span class="f">JSON</span>(<span class="k">map</span>[<span class="k">string</span>]<span class="k">string</span>{<span class="s">&quot;channel&quot;</span>: j.Channel}).<span class="f">Post</span>(ctx, url)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> err
+	}
+
+	<span class="k">switch</span> {
+	<span class="k">case</span> res.<span class="f">ClientError</span>():
+		<span class="c">// The same request will be refused again: retrying cannot help.</span>
+		<span class="k">return</span> queue.<span class="f">Fail</span>(fmt.<span class="f">Errorf</span>(<span class="s">&quot;reminder for booking %d refused with %d: %s&quot;</span>, j.Booking.ID, res.Status, res.<span class="f">Text</span>()))
+	<span class="k">case</span> res.<span class="f">Failed</span>():
+		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reminder for booking %d: Laravel answered %d&quot;</span>, j.Booking.ID, res.Status)
+	}
+
+	<span class="k">return</span> <span class="k">nil</span>
+}</code></pre>
+</div><div class="output"><span>$ curl -s -i -X POST -H 'Content-Type: application/json' -d '{&quot;channel&quot;:&quot;fax&quot;}' http://127.0.0.1:8080/api/bookings/3/reminders</span><pre><code><span class="g">HTTP/1.1 202 Accepted</span>
+<span class="t">Content-Length</span>: 46
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: c342e7c06044a3f9fd282f1ce65af63b
+
+{<span class="s">&quot;job&quot;</span>:<span class="s">&quot;01a23d63-9955-7701-a5b4-ff84b3870a04&quot;</span>}</code></pre></div><p class="wait">4 s later:</p><div class="output"><span>the log of ./app (the server), after Ctrl-C</span><pre><code>Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.
+POST    202  /api/bookings/3/reminders  9.2ms
+Stopping. Waiting up to 20s for the work in progress.</code></pre></div><div class="output"><span>the log of ./app queue:work, after Ctrl-C</span><pre><code>Processing jobs from `database:default`. Press Ctrl+C to stop.
+time=2026-12-03T21:31:09.240+02:00 level=ERROR msg=&quot;reminder for booking 3 refused with 422: {\&quot;message\&quot;:\&quot;The selected channel is invalid.\&quot;,\&quot;errors\&quot;:{\&quot;channel\&quot;:[\&quot;The selected channel is invalid.\&quot;]}}&quot; attempt=1 location=/tmp/go-playbook/app/jobs/send_reminder.go:29 type=*errors.errorString job=app/jobs.SendReminder job_id=01a23d63-9955-7701-a5b4-ff84b3870a04
+jobs.SendReminder failed  8.4ms
+reminder for booking 3 refused with 422: {&quot;message&quot;:&quot;The selected channel is invalid.&quot;,&quot;errors&quot;:{&quot;channel&quot;:[&quot;The selected channel is invalid.&quot;]}}</code></pre></div><div class="output"><span>$ ./app queue:failed</span><pre><code>ID                                    Queue             Job                Failed at
+01a23d63-9955-7701-a5b4-ff84b3870a04  database:default  jobs.SendReminder  2026-12-03 21:31:09</code></pre></div><p>One attempt, logged as an error with the body Laravel sent, then the failed-jobs table. The split is the rule of <a href="../24-context-http/">the HTTP client lesson</a>: retry what can succeed later (no connection, 5xx, 429), fail at once what cannot (the other 4xx).</p><p><code>queue:retry &lt;id&gt;</code> puts a failed job back on the queue once the cause is fixed, <code>queue:forget &lt;id&gt;</code> deletes it, and <code>queue:flush</code> deletes them all: the same commands as artisan.</p></div></div></section>
+<section id="tasks"><h2>Tasks</h2><div class="blocks"><div class="block"><h3>6. Several queries at once: task.Run</h3><p>Not all work belongs on a queue. A response that needs three counts can run them at the same time. <code>task.Run</code> runs its functions concurrently and returns when all have, like <code>errgroup</code> (<a href="../26-errgroup-pools/">the errgroup lesson</a>):</p><div class="codebox">
+<div class="filehead"><span class="path">handlers/stats/stats.go</span></div>
+<pre class="code"><code><span class="k">package</span> stats
+
+<span class="k">import</span> (
+	<span class="s">&quot;context&quot;</span>
+
+	<span class="s">&quot;go.laravel.com/model&quot;</span>
+	<span class="s">&quot;go.laravel.com/task&quot;</span>
+	<span class="s">&quot;go.laravel.com/web&quot;</span>
+
+	<span class="s">&quot;app/models&quot;</span>
+)
+
+<span class="k">type</span> <span class="t">Stats</span> <span class="k">struct</span> {
+	Pending    <span class="k">int</span> <span class="s">`json:&quot;pending&quot;`</span>
+	Confirmed  <span class="k">int</span> <span class="s">`json:&quot;confirmed&quot;`</span>
+	Properties <span class="k">int</span> <span class="s">`json:&quot;properties&quot;`</span>
+}
+
+<span class="k">func</span> <span class="f">Show</span>(r *web.Request) *web.Response {
+	<span class="k">var</span> stats <span class="t">Stats</span>
+	err := task.<span class="f">Run</span>(r,
+		<span class="k">func</span>(ctx context.Context) (err <span class="k">error</span>) {
+			stats.Pending, err = model.<span class="f">Query</span>[models.Booking]().<span class="f">WhereEq</span>(<span class="s">&quot;status&quot;</span>, models.Pending).<span class="f">Count</span>(ctx)
+			<span class="k">return</span> err
+		},
+		<span class="k">func</span>(ctx context.Context) (err <span class="k">error</span>) {
+			stats.Confirmed, err = model.<span class="f">Query</span>[models.Booking]().<span class="f">WhereEq</span>(<span class="s">&quot;status&quot;</span>, models.Confirmed).<span class="f">Count</span>(ctx)
+			<span class="k">return</span> err
+		},
+		<span class="k">func</span>(ctx context.Context) (err <span class="k">error</span>) {
+			stats.Properties, err = model.<span class="f">Query</span>[models.Property]().<span class="f">Count</span>(ctx)
+			<span class="k">return</span> err
+		},
+	)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		<span class="k">return</span> web.<span class="f">Fail</span>(err)
+	}
+
+	<span class="k">return</span> web.<span class="f">JSON</span>(stats)
+}</code></pre>
+</div><div class="output"><span>$ curl -s -i http://127.0.0.1:8080/api/stats</span><pre><code><span class="g">HTTP/1.1 200 OK</span>
+<span class="t">Content-Length</span>: 42
+<span class="t">Content-Type</span>: application/json
+<span class="t">Vary</span>: Origin
+<span class="t">X-Content-Type-Options</span>: nosniff
+<span class="t">X-Frame-Options</span>: SAMEORIGIN
+<span class="t">X-Request-Id</span>: 81d41dc3fd047064efb499f10bfcfce5
+
+{<span class="s">&quot;pending&quot;</span>:2,<span class="s">&quot;confirmed&quot;</span>:1,<span class="s">&quot;properties&quot;</span>:2}</code></pre></div><div class="output"><span>the log of ./app (the server), after Ctrl-C</span><pre><code>Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.
+time=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=&quot;select count(*) from \&quot;properties\&quot;&quot; duration_ms=12.851 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5
+time=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=&quot;select count(*) from \&quot;bookings\&quot; where \&quot;bookings\&quot;.\&quot;status\&quot; = $1&quot; duration_ms=13.183 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5
+time=2026-12-03T21:31:22.760+02:00 level=DEBUG msg=query sql=&quot;select count(*) from \&quot;bookings\&quot; where \&quot;bookings\&quot;.\&quot;status\&quot; = $1&quot; duration_ms=13.297 dialect=postgres request_id=81d41dc3fd047064efb499f10bfcfce5
+GET     200  /api/stats  13.8ms
+Stopping. Waiting up to 20s for the work in progress.
+time=2026-12-03T21:31:22.763+02:00 level=DEBUG msg=&quot;command finished&quot; exit_code=0 duration_ms=215.591</code></pre></div><p>Each function writes only its own field, so they never touch the same variable. The log shows the three queries and their times, and the request’s total, which is close to the slowest query, not to the sum of the three.</p><p>Pass each function’s <code>ctx</code>, not <code>r</code>: when one fails, <code>Run</code> returns its error and ends the others’ contexts, so their queries stop. A panic in a function comes back as an error, a 500, where a panic in a bare <code>go</code> goroutine ends the whole server.</p></div><div class="block"><h3>7. Which one to use</h3><div class="tablewrap"><table><thead><tr><th scope="col">Work</th><th scope="col">Use</th><th scope="col">Survives a crash or deploy?</th></tr></thead>
+<tbody><tr><th scope="row">Part of this response, several at once</th><td><code>task.Run</code>, <code>task.Both</code>, <code>task.Map</code></td><td>no need: the response waits for it</td></tr><tr><th scope="row">After the response, nice to have (a cleanup, a ping)</th><td><code>r.Background(func(ctx) error)</code></td><td>no: nothing retries it</td></tr><tr><th scope="row">Must happen (a reminder, a charge, an email)</th><td><code>queue.Dispatch</code></td><td>yes: it is a row in <code>jobs</code></td></tr><tr><th scope="row">A long process with waits and steps</th><td>a workflow (<a href="../40-lg-workflows/">the workflows lesson</a>)</td><td>yes: each step is stored</td></tr></tbody></table></div><p>A bare <code>go</code> statement is on none of these lines. Its goroutine gets no application in its context unless you pass one, its panic kills the process, and the server’s shutdown does not wait for it: the problems <a href="../34-service/">the service lesson</a> solved by hand.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">app/Jobs/SendReminder.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="k">namespace</span> <span class="t">App</span>\<span class="t">Jobs</span>;
+
+<span class="k">use</span> <span class="t">App</span>\<span class="t">Models</span>\<span class="t">Booking</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Contracts</span>\<span class="t">Queue</span>\<span class="t">ShouldQueue</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Foundation</span>\<span class="t">Queue</span>\<span class="t">Queueable</span>;
+<span class="k">use</span> <span class="t">Illuminate</span>\<span class="t">Support</span>\<span class="t">Facades</span>\<span class="t">Http</span>;
+
+<span class="k">class</span> <span class="t">SendReminder</span> <span class="k">implements</span> <span class="t">ShouldQueue</span>
+{
+    <span class="k">use</span> <span class="t">Queueable</span>;
+
+    <span class="k">public</span> <span class="k">int</span> <span class="v">$tries</span> = <span class="n">3</span>;
+
+    <span class="k">public</span> <span class="k">array</span> <span class="v">$backoff</span> = [<span class="n">1</span>, <span class="n">2</span>];
+
+    <span class="k">public</span> <span class="k">function</span> <span class="f">__construct</span>(<span class="k">public</span> <span class="t">Booking</span> <span class="v">$booking</span>, <span class="k">public</span> <span class="k">string</span> <span class="v">$channel</span>) {}
+
+    <span class="k">public</span> <span class="k">function</span> <span class="f">handle</span>(): <span class="k">void</span>
+    {
+        <span class="v">$response</span> = <span class="t">Http</span>::<span class="f">post</span>(<span class="f">config</span>(<span class="s">'services.laravel.url'</span>).<span class="s">&quot;/api/bookings/{$this-&gt;booking-&gt;id}/reminders&quot;</span>, [
+            <span class="s">'channel'</span> =&gt; <span class="k">$this</span>-&gt;channel,
+        ]);
+
+        <span class="k">if</span> (<span class="v">$response</span>-&gt;<span class="f">clientError</span>()) {
+            <span class="k">$this</span>-&gt;<span class="f">fail</span>(<span class="s">&quot;Reminder refused with {$response-&gt;status()}&quot;</span>);
+
+            <span class="k">return</span>;
+        }
+
+        <span class="v">$response</span>-&gt;<span class="f">throw</span>();
+    }
+}</code></pre>
+</div><p>Almost line for line. The differences: PHP serializes the job with <code>serialize()</code>, Go stores its exported fields as JSON, and finds the job’s type by its name, <code>app/jobs.SendReminder</code>: rename or move the type and the jobs already in the table have nothing to run them, unless a <code>JobName()</code> method keeps the name stable. And there is no container: <code>handle()</code> in PHP can ask for services by type-hinting them, the Go job reads them from <code>ctx</code>.</p><p>The worker is different underneath. <code>php artisan queue:work</code> runs one job at a time per process; a Go worker is one process that can run many jobs at once, each on its own goroutine, with <code>queue:work --concurrency=8</code>.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>The queues and tasks guides; a reminder the next day</small></summary>
+<div class="testbody"><p>Read “Creating jobs”, “Dispatching jobs”, “Retries and timeouts” and “Running the worker” in <code>queues.md</code>, and <code>tasks.md</code>, in the app’s bundled docs.</p><div class="blocks"><div class="block"><h3>Exercise: remind the day before</h3><p>Change <code>reminders.Store</code> so the job runs at 18:00 UTC on the day before the check-in: find <code>queue.DelayUntil</code> in the docs. A check-in that is already past is a 422. Start a worker, dispatch for a booking with a check-in tomorrow, and read the <code>available_at</code> column of the job’s row in <code>jobs</code> with <code>psql</code> to see when it will run.</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>A job carries data; services come from <code>services.From(ctx)</code>, models through <code>queue:&quot;model&quot;</code>.</li><li>A job runs once unless <code>JobOptions</code> says <code>Tries</code>; fail at once with <code>queue.Fail</code> what a retry cannot fix.</li><li>Inside a response use <code>task.Run</code>; for work that must happen, a queued job, never a bare <code>go</code>.</li></ul>
+<button type="button" class="donebtn" data-scene="39" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow: workflows, a long process written as one function that survives restarts.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../38-lg-models/"><small>← Week 6 · Day 3</small>Models and migrations</a>
+<span class="soon"><small>Week 6 · Day 5, coming soon</small>Workflows</span>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":true,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":true,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":true,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":true,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":true,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":true,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":true,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":true,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":true,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":true,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":true,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":true,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":true,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":true,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":true,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":true,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":true,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":true,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":true},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":true},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":true},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":true},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":true},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":true},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":true},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":true},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":true},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":true},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":true},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":true},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":true},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":true},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":true},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":true},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":true},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":true},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":true},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":true},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":true},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":true},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>
