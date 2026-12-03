@@ -262,6 +262,11 @@ async function checkApp(b, key, where) {
       reset = resetApp();
     }
     if (reset.status !== 0) { failures.push(`${where}: cannot reset the app's database (is Postgres running?):\n${reset.stderr}`); return; }
+    // run.databases: { nordic: SQL }: other local databases the app reads, set up before the run.
+    for (const [name, sql] of Object.entries(run.databases || {})) {
+      const setup = spawnSync('psql', [`postgres://postgres@127.0.0.1:5432/${name}`, '-q', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8', env: { ...process.env, PGOPTIONS: '--client-min-messages=warning' } });
+      if (setup.status !== 0) { failures.push(`${where}: setting up the ${name} database failed:\n${setup.stderr}`); return; }
+    }
     if (b.db) {
       const extra = spawnSync('psql', ['postgres://postgres@127.0.0.1:5432/laravel', '-q', '-v', 'ON_ERROR_STOP=1'], { input: b.db, encoding: 'utf8', env: { ...process.env, PGOPTIONS: '--client-min-messages=warning' } });
       if (extra.status !== 0) { failures.push(`${where}: db SQL failed:\n${extra.stderr}`); return; }

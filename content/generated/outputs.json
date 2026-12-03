@@ -2125,5 +2125,222 @@
         "exit": 0
       }
     ]
+  },
+  "a2a326ba5067e159": {},
+  "6719214fc634a15d": {},
+  "7b331df3db73d0b7": {},
+  "a600ef60a25fe257": {},
+  "e2607967cf163b4a": {},
+  "763d7c88dbb4d90b": {},
+  "44c8574d1ed9cc7b": {},
+  "fbe6bd0ebe7bcdf8": {},
+  "06dfb5aeaaef957a": {},
+  "fb1b957d861e263c": {
+    "commands": [
+      {
+        "args": [
+          "route:list",
+          "--path=api",
+          "--middleware"
+        ],
+        "out": "Method    URI                   Name           Handler\nPOST      /api/batches          batches.store  batches.Store\n                                               ⇂ apikeys.Required\nGET|HEAD  /api/batches/{batch}  batches.show   batches.Show\n                                               ⇂ apikeys.Required\nANY       /api/{fallback...}                   go.laravel.com.notFound",
+        "exit": 0
+      }
+    ]
+  },
+  "beab5a8a5698f367": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-7f3a\", \"evaluation_ids\": [1043, 1042, 1042, 1044, 9999]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 202\nContent-Type: application/json\nLocation: /api/batches/1\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: f8558a2e9fd2cadb72084485de7fdecc\n\n{\"id\":1,\"reference\":\"dashboard-7f3a\",\"status\":\"queued\",\"total\":4,\"analysed\":0,\"failed\":0,\"error\":null,\"created_at\":\"2026-12-03T19:43:02.201889Z\",\"updated_at\":\"2026-12-03T19:43:02.201889Z\",\"failures\":[]}"
+      },
+      {
+        "wait": 4000
+      },
+      {
+        "args": [
+          "-s",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "http://127.0.0.1:8080/api/batches/1"
+        ],
+        "out": "{\"id\":1,\"reference\":\"dashboard-7f3a\",\"status\":\"done\",\"total\":4,\"analysed\":2,\"failed\":2,\"error\":null,\"created_at\":\"2026-12-03T19:43:02.201889Z\",\"updated_at\":\"2026-12-03T19:43:04.350525Z\",\"failures\":[{\"evaluation_id\":1044,\"reason\":\"no answers\",\"retryable\":false},{\"evaluation_id\":9999,\"reason\":\"no such evaluation\",\"retryable\":false}]}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-7f3a\", \"evaluation_ids\": [1042, 1043, 1044, 9999]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 333\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 92fc0a09213ff3d5b2a07ea204788354\n\n{\"id\":1,\"reference\":\"dashboard-7f3a\",\"status\":\"done\",\"total\":4,\"analysed\":2,\"failed\":2,\"error\":null,\"created_at\":\"2026-12-03T19:43:02.201889Z\",\"updated_at\":\"2026-12-03T19:43:04.350525Z\",\"failures\":[{\"evaluation_id\":1044,\"reason\":\"no answers\",\"retryable\":false},{\"evaluation_id\":9999,\"reason\":\"no such evaluation\",\"retryable\":false}]}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-7f3a\", \"evaluation_ids\": [1045]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 409 Conflict\nContent-Length: 86\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 5e732b3c5933fa5b9af7cee295aefb59\n\n{\"message\":\"The reference \\\"dashboard-7f3a\\\" was already used for other evaluations.\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    202  /api/batches  9.7ms\nGET     200  /api/batches/1  2.2ms\nPOST    200  /api/batches  2.4ms\nPOST    409  /api/batches  3.4ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\ntime=2026-12-03T21:43:04.350+02:00 level=INFO msg=\"batch done\" batch=1 analysed=2 failed=2 job=app/jobs.AnalyseBatch job_id=01a23d6e-823b-71f6-9e24-9a9c3890f5df\njobs.AnalyseBatch  122.9ms"
+      }
+    ]
+  },
+  "be822fbc8f583ea6": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-8c01\", \"evaluation_ids\": [1042]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 401 Unauthorized\nContent-Length: 26\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: fc96c535f74f99c80268a083f3e62057\n\n{\"message\":\"Unauthorized\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"\", \"evaluation_ids\": [1042, 0]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 422 Unprocessable Entity\nContent-Length: 195\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 2ae9b8f2ad46ba35aa4338052ca4d93c\n\n{\"message\":\"The reference field is required. (and 1 more error)\",\"errors\":{\"reference\":[\"The reference field is required.\"],\"evaluation_ids.1\":[\"The evaluation_ids.1 field must be at least 1.\"]}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "http://127.0.0.1:8080/api/batches/77"
+        ],
+        "out": "{\"message\":\"db: no row in analysis_batches matched the query\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    401  /api/batches  0.3ms\nPOST    422  /api/batches  0.7ms\nGET     404  /api/batches/77  7.1ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop."
+      }
+    ]
+  },
+  "721d1277ccf92eed": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"reference\": \"dashboard-9d22\", \"evaluation_ids\": [1042, 1045]}",
+          "http://127.0.0.1:8080/api/batches"
+        ],
+        "out": "HTTP/1.1 202 Accepted\nContent-Length: 202\nContent-Type: application/json\nLocation: /api/batches/1\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 47fe5410f2809d74482e7b47bc2c4bd7\n\n{\"id\":1,\"reference\":\"dashboard-9d22\",\"status\":\"queued\",\"total\":2,\"analysed\":0,\"failed\":0,\"error\":null,\"created_at\":\"2026-12-03T19:43:15.258027Z\",\"updated_at\":\"2026-12-03T19:43:15.258027Z\",\"failures\":[]}"
+      },
+      {
+        "wait": 4000
+      },
+      {
+        "args": [
+          "-s",
+          "-H",
+          "Authorization: Bearer 9f2c4e1ab7d05e38a1c6",
+          "http://127.0.0.1:8080/api/batches/1"
+        ],
+        "out": "{\"id\":1,\"reference\":\"dashboard-9d22\",\"status\":\"failed\",\"total\":2,\"analysed\":0,\"failed\":0,\"error\":\"the analysis API is unavailable: httpclient: the request to http://127.0.0.1:8999/api/analyse failed: dial tcp 127.0.0.1:8999: connect: connection refused\",\"created_at\":\"2026-12-03T19:43:15.258027Z\",\"updated_at\":\"2026-12-03T19:43:17.889473Z\",\"failures\":[]}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    202  /api/batches  9.8ms\nGET     200  /api/batches/1  2.6ms\nStopping. Waiting up to 20s for the work in progress.",
+    "alongside": [
+      {
+        "args": [
+          "queue:work"
+        ],
+        "log": "Processing jobs from `database:default`. Press Ctrl+C to stop.\ntime=2026-12-03T21:43:17.889+02:00 level=WARN msg=\"batch failed\" batch=1 reason=\"the analysis API is unavailable: httpclient: the request to http://127.0.0.1:8999/api/analyse failed: dial tcp 127.0.0.1:8999: connect: connection refused\" job=app/jobs.AnalyseBatch job_id=01a23d6e-b53b-7776-aead-acc728d96984\njobs.AnalyseBatch  621.9ms"
+      }
+    ]
+  },
+  "40e03770d795e2b5": {},
+  "02c10e083cabc99f": {
+    "test": "?   \tapp\t[no test files]\n?   \tapp/bootstrap\t[no test files]\n?   \tapp/commands\t[no test files]\n?   \tapp/database/factories\t[no test files]\n?   \tapp/database/migrations\t[no test files]\n?   \tapp/database/schema\t[no test files]\n?   \tapp/database/seeders\t[no test files]\n?   \tapp/events\t[no test files]\n?   \tapp/handlers/bookings\t[no test files]\n?   \tapp/handlers/confirmations\t[no test files]\n?   \tapp/handlers/decisions\t[no test files]\n?   \tapp/handlers/reminders\t[no test files]\n?   \tapp/handlers/welcome\t[no test files]\n?   \tapp/jobs\t[no test files]\n?   \tapp/listeners\t[no test files]\n?   \tapp/models\t[no test files]\n?   \tapp/resources\t[no test files]\n?   \tapp/routes\t[no test files]\n?   \tapp/services\t[no test files]\n?   \tapp/tests\t[no test files]\n--- FAIL: TestTheAPIReportsLaravelsVersion (0.17s)\n    api_test.go:14: want status 200 OK\n        the response is 404 Not Found\n        body: {\"message\":\"Not Found\"}\n        rendered from the error: *web.Error \"Not Found\"\n    api_test.go:14: want the JSON body to contain {\"laravel\":\"0.1.0\"}, but \"laravel\" is missing\n        the response is 404 Not Found\n        body: {\"message\":\"Not Found\"}\n        rendered from the error: *web.Error \"Not Found\"\nFAIL\nFAIL\tapp/tests/feature\t0.185s\n?   \tapp/workflows\t[no test files]\nFAIL",
+    "exit": 1
+  },
+  "30d2d204d5ac47a8": {
+    "test": "=== RUN   TestStoringABookingSavesItAsPending\n--- PASS: TestStoringABookingSavesItAsPending (0.17s)\n=== RUN   TestABookingWithWrongValuesIsRefused\n--- PASS: TestABookingWithWrongValuesIsRefused (0.01s)\n=== RUN   TestTheWelcomePageRenders\n    time=2026-12-03T21:47:35.247+02:00 level=WARN msg=\"Vite has no build, so pages load no assets: run npm run build, or npm run dev\" error=\"vite: the manifest can't be read: run `npm run build`, or `npm run dev` for the development server: stat /tmp/go-playbook/app/public/build/.vite/manifest.json: no such file or directory\" request_id=af2f145f3eb94fdd40f016740f0d8105\n--- PASS: TestTheWelcomePageRenders (0.01s)\nPASS\nok  \tapp/tests/feature\t0.201s",
+    "exit": 0
+  },
+  "ac570b89221a28bb": {
+    "test": "=== RUN   TestStoringABookingSavesItAsPending\n--- PASS: TestStoringABookingSavesItAsPending (0.14s)\n=== RUN   TestABookingWithWrongValuesIsRefused\n--- PASS: TestABookingWithWrongValuesIsRefused (0.01s)\n=== RUN   TestAReminderIsQueuedForTheBooking\n--- PASS: TestAReminderIsQueuedForTheBooking (0.01s)\n=== RUN   TestTheWelcomePageRenders\n    time=2026-12-03T21:47:41.538+02:00 level=WARN msg=\"Vite has no build, so pages load no assets: run npm run build, or npm run dev\" error=\"vite: the manifest can't be read: run `npm run build`, or `npm run dev` for the development server: stat /tmp/go-playbook/app/public/build/.vite/manifest.json: no such file or directory\" request_id=99f6a024d7e199f0e1bbb37df77bc9f6\n--- PASS: TestTheWelcomePageRenders (0.01s)\nPASS\nok  \tapp/tests/feature\t0.177s",
+    "exit": 0
+  },
+  "036c76b43ac15793": {
+    "test": "=== RUN   TestStoringABookingSavesItAsPending\n--- PASS: TestStoringABookingSavesItAsPending (0.16s)\n=== RUN   TestABookingWithWrongValuesIsRefused\n--- PASS: TestABookingWithWrongValuesIsRefused (0.01s)\n=== RUN   TestAReminderIsQueuedForTheBooking\n--- PASS: TestAReminderIsQueuedForTheBooking (0.01s)\n=== RUN   TestARefusedReminderFailsWithoutRetrying\n--- PASS: TestARefusedReminderFailsWithoutRetrying (0.01s)\n=== RUN   TestTheWelcomePageRenders\n    time=2026-12-03T21:47:47.649+02:00 level=WARN msg=\"Vite has no build, so pages load no assets: run npm run build, or npm run dev\" error=\"vite: the manifest can't be read: run `npm run build`, or `npm run dev` for the development server: stat /tmp/go-playbook/app/public/build/.vite/manifest.json: no such file or directory\" request_id=a64fd60b7fcab2f6076ca0cef0e09dd4\n--- PASS: TestTheWelcomePageRenders (0.01s)\nPASS\nok  \tapp/tests/feature\t0.216s",
+    "exit": 0
+  },
+  "4dc133e7a7700365": {
+    "test": "=== RUN   TestStoringABookingSavesItAsPending\n--- PASS: TestStoringABookingSavesItAsPending (0.22s)\n=== RUN   TestABookingWithWrongValuesIsRefused\n--- PASS: TestABookingWithWrongValuesIsRefused (0.01s)\n=== RUN   TestAReminderIsQueuedForTheBooking\n--- PASS: TestAReminderIsQueuedForTheBooking (0.01s)\n=== RUN   TestARefusedReminderFailsWithoutRetrying\n--- PASS: TestARefusedReminderFailsWithoutRetrying (0.01s)\n=== RUN   TestAnApprovedBookingIsConfirmed\n--- PASS: TestAnApprovedBookingIsConfirmed (0.01s)\n=== RUN   TestABookingNobodyAnsweredIsDeclined\n--- PASS: TestABookingNobodyAnsweredIsDeclined (0.01s)\n=== RUN   TestTheWelcomePageRenders\n    time=2026-12-03T21:47:54.343+02:00 level=WARN msg=\"Vite has no build, so pages load no assets: run npm run build, or npm run dev\" error=\"vite: the manifest can't be read: run `npm run build`, or `npm run dev` for the development server: stat /tmp/go-playbook/app/public/build/.vite/manifest.json: no such file or directory\" request_id=82370a241390f0a1b0387807ad6a9d82\n--- PASS: TestTheWelcomePageRenders (0.01s)\nPASS\nok  \tapp/tests/feature\t0.302s",
+    "exit": 0
+  },
+  "87fe028d6c8c02e9": {
+    "test": "--- FAIL: TestStoringABookingSavesItAsPending (0.17s)\n    bookings_test.go:54: no row in bookings has email=ali@example.com guest=Ali status=pending\n        its first rows are:\n          check_in=2027-02-02 00:00:00 +0000 UTC created_at=2026-12-03 19:48:02.262037 +0000 UTC email=omar@example.com guest=Omar id=1 nights=7 property_id=1 status=pending updated_at=2026-12-03 19:48:02.262037 +0000 UTC\n          check_in=2027-03-01 00:00:00 +0000 UTC created_at=2026-12-03 19:48:02.264177 +0000 UTC email=Ali@Example.com guest=Ali id=2 nights=2 property_id=1 status=pending updated_at=2026-12-03 19:48:02.264177 +0000 UTC\nFAIL\nFAIL\tapp/tests/feature\t0.242s\nFAIL",
+    "exit": 1
+  },
+  "35681fb6e6ccb18c": {
+    "test": "--- FAIL: TestARefusedReminderFailsWithoutRetrying (0.01s)\n    bookings_test.go:93: a reminder Laravel refused with 422 would be retried; it must fail at once\nFAIL\nFAIL\tapp/tests/feature\t0.245s\nFAIL",
+    "exit": 1
   }
 }

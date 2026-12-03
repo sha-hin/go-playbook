@@ -50,6 +50,15 @@ From Week 4 on, the checker also needs:
 - **port 8000 free**: the checker starts `build/fixtures/api.mjs`, a small Laravel-style API, there;
 - **PHP** for `php -l` on the Laravel code (it is syntax-checked, never executed).
 
+Week 6 builds each block inside a copy of the Laravel Go v0.1.1 starter app in
+[`build/fixtures/laravel-app`](build/fixtures/laravel-app) (see its `SOURCE.md`), with
+`build/fixtures/laravel-app.env` as its `.env`. It also needs:
+
+- **port 8080 free** for the app, and network access to `proxy.golang.org` the first time, to download
+  `go.laravel.com` and its modules;
+- a Postgres user that may **create databases**: the checker drops and creates the app's `laravel`
+  database before each run, and the app's tests create `laravel_test_N` copies of it.
+
 ## License
 
 MIT
