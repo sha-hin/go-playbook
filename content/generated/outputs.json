@@ -1,0 +1,241 @@
+{
+  "cbc3daffdaeb26d0": {
+    "output": "Hello, world!",
+    "exit": 0
+  },
+  "7b701d138a465cff": {
+    "output": "Nordic Stays has 1250 bookings\nNordic Stays has 1250 bookings",
+    "exit": 0
+  },
+  "311b3804ef7defbf": {
+    "compiler": "# hello\n./main.go:9:14: undefined: booking"
+  },
+  "7b0df49ea4df301f": {
+    "compiler": "# hello\n./main.go:5:2: \"os\" imported and not used"
+  },
+  "913fed3a567c23e1": {
+    "output": "Property: Nyhavn flat\nNights:   3\nGuests:   2",
+    "exit": 0
+  },
+  "dbadf6d0d236e614": {
+    "output": "Astrid stays 3 nights",
+    "exit": 0
+  },
+  "80fafa9825e8e59e": {
+    "output": "Astrid: 3 nights at 129.50\ntypes: string, int, float64",
+    "exit": 0
+  },
+  "b1751304d50fc00f": {
+    "compiler": "# hello\n./main.go:7:11: cannot use \"four\" (untyped string constant) as int value in assignment"
+  },
+  "d16763fa2cb819f0": {
+    "compiler": "# hello\n./main.go:7:2: declared and not used: total"
+  },
+  "f8ffbd2b5bb2358c": {
+    "output": "nights=0 rating=0 guest=\"\" paid=false",
+    "exit": 0
+  },
+  "20416aab7eb1c590": {
+    "compiler": "# hello\n./main.go:9:14: invalid operation: total / nights (mismatched types float64 and int)"
+  },
+  "4165cb45335fd510": {
+    "output": "per night: 129.00\nnights per guest: 1",
+    "exit": 0
+  },
+  "36977e274245a3e3": {
+    "output": "max guests: 6\ntotal in cents: 43350",
+    "exit": 0
+  },
+  "44eb6d597db9a35c": {
+    "output": "too many guests: 7",
+    "exit": 0
+  },
+  "448bbd653c21c159": {
+    "output": "night 1\nnight 2\nnight 3\nbalance: -20\nattempts: 3",
+    "exit": 0
+  },
+  "7d8e2a422f51d40a": {
+    "output": "total: 56300\neach guest: 18766\nleft over: 2\neach guest: 187.66 EUR",
+    "exit": 0
+  },
+  "470a08ea9409b0a3": {
+    "output": "38850",
+    "exit": 0
+  },
+  "4718b1027887f9f2": {
+    "output": "2 weeks and 3 days",
+    "exit": 0
+  },
+  "c77ea4d0be1d8d79": {
+    "compiler": "# hello\n./main.go:10:11: assignment mismatch: 1 variable but weeksAndDays returns 2 values"
+  },
+  "be5e394a09a9d5df": {
+    "output": "3 <nil>\n0 strconv.Atoi: parsing \"three\": invalid syntax",
+    "exit": 0
+  },
+  "35d923c3f0e29615": {
+    "output": "cannot read the number of nights: strconv.Atoi: parsing \"three\": invalid syntax",
+    "exit": 0
+  },
+  "cde50dc52e8f4b76": {
+    "output": "2 guests: <nil>\n0 guests: a booking needs at least one guest\n9 guests: 9 guests is more than the 6 this flat allows",
+    "exit": 0
+  },
+  "c81bf0edd01e2f6b": {
+    "output": "rejected: a booking needs at least one guest",
+    "exit": 0
+  },
+  "42e18aa385e9f837": {
+    "output": "guests: 4\nerror: guests must be a number, got \"four\"\nerror: guests must be between 1 and 6, got 12",
+    "exit": 0
+  },
+  "b913d09a935ce703": {
+    "output": "nights: 3\nerror: nights must be between 1 and 28, got 0\nerror: nights must be between 1 and 28, got 30\nerror: nights must be a whole number, got \"two\"\nerror: nights must be a whole number, got \"\"",
+    "exit": 0
+  },
+  "c726a612fe87c584": {
+    "output": "[Astrid Bjorn Clara]\nAstrid is first of 3\n[Bjorn Clara]",
+    "exit": 0
+  },
+  "23bc77f29c30908c": {
+    "output": "panic: runtime error: index out of range [3] with length 3\n\ngoroutine 1 [running]:\nmain.main()\n\t/tmp/go-playbook/hello/main.go:8 +0x9\nexit status 2",
+    "exit": 1
+  },
+  "ad42244ed06566f6": {
+    "output": "[] 0 true\n[1042 1043 1051] 3",
+    "exit": 0
+  },
+  "48793e263ac0bf84": {
+    "output": "booking 0: 3 nights\nbooking 1: 7 nights\nbooking 2: 2 nights\nbooking 3: 5 nights\ntotal nights: 17",
+    "exit": 0
+  },
+  "4d3b328b390b1b0f": {
+    "output": "[<a@example.com> <b@example.com> <c@example.com>] 3 3",
+    "exit": 0
+  },
+  "1dc3cf82ffbc7579": {
+    "output": "12950 3\nmap[christianshavn:14500 nyhavn:12950]",
+    "exit": 0
+  },
+  "5aa28a5cfcadfdd4": {
+    "output": "0\n0 false\nnyhavn costs 12950",
+    "exit": 0
+  },
+  "2f60d32ddcbd559c": {
+    "output": "ERROR    2\nINFO     3\nWARNING  1",
+    "exit": 0
+  },
+  "f7755a043a45b19c": {
+    "lint": {
+      "vet": "",
+      "staticcheck": "main.go:8:2: assignment to nil map (SA5000)"
+    },
+    "output": "panic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.main()\n\t/tmp/go-playbook/hello/main.go:8 +0x28\nexit status 2",
+    "exit": 1
+  },
+  "d5f7206c3290f55f": {
+    "output": "amager: 1\nnyhavn: 7\nvesterbro: 4\nosterbro: no bookings",
+    "exit": 0
+  },
+  "722bab19c60ad705": {
+    "output": "Astrid stays 3 nights\n{Astrid 3 true}\n{Guest:Astrid Nights:3 Paid:true}",
+    "exit": 0
+  },
+  "cc65d23356190c75": {
+    "output": "{Guest:Bjorn Nights:0 Paid:false}\n{Guest: Nights:0 Paid:false}",
+    "exit": 0
+  },
+  "33b546804d9665ad": {
+    "compiler": "# hello\n./main.go:11:32: unknown field Night in struct literal of type Booking"
+  },
+  "51147dedaab4c692": {
+    "output": "3 bookings, 12 nights",
+    "exit": 0
+  },
+  "cf2c640213de06c0": {
+    "output": "after the copy loop:  [{Astrid 3} {Bjorn 7}]\nafter the index loop: [{Astrid 4} {Bjorn 8}]",
+    "exit": 0
+  },
+  "c12fd68da6ca4a56": {
+    "output": "0 1 2 3\ncurrent: 2 is serious: true",
+    "exit": 0
+  },
+  "6e1c86d5a4c62d7c": {
+    "output": "3 <nil>\n0 unknown level LOUD",
+    "exit": 0
+  },
+  "3899743480bbb9ed": {
+    "output": "0 10 30",
+    "exit": 0
+  },
+  "60bfd7881e234bfe": {
+    "output": "pending   1\nconfirmed 2\ncancelled 2",
+    "exit": 0
+  },
+  "06847efdb3f91a72": {
+    "output": "reading laravel.log",
+    "exit": 0
+  },
+  "0da3700c35295668": {
+    "output": "usage: logstat <path to laravel.log>",
+    "exit": 2
+  },
+  "764798456c64d5f1": {
+    "output": "laravel.log has 19 lines",
+    "exit": 0
+  },
+  "3d8c5e76b08a5423": {
+    "output": "logstat: open storage/logs/laravel.log: no such file or directory",
+    "exit": 1
+  },
+  "aa03b99723ee933e": {
+    "output": "logstat: line 18: no level in \"production.INF\"\nlaravel.log: 9 entries, 9 other lines, 1 broken\n\nDEBUG             0\nINFO              4\nNOTICE            1\nWARNING           1\nERROR             2\nCRITICAL          1\nALERT             0\nEMERGENCY         0",
+    "exit": 0
+  },
+  "2ae1196d05724cdb": {
+    "output": "logstat: line 18: no level in \"production.INF\"\nlogstat: reading laravel.log after line 19: bufio.Scanner: token too long",
+    "exit": 1
+  },
+  "a7c3db400e88c50c": {
+    "output": "logstat: line 18: no level in \"production.INF\"\nlaravel.log: 10 entries, 9 other lines, 1 broken\n\nDEBUG             0\nINFO              4\nNOTICE            1\nWARNING           1\nERROR             3\nCRITICAL          1\nALERT             0\nEMERGENCY         0",
+    "exit": 0
+  },
+  "2a04ed0e2cfc866c": {
+    "output": "total in cents: 0",
+    "exit": 0
+  },
+  "0bfc5ca5aaf6d149": {
+    "output": "invalid number of nights: strconv.Atoi: parsing \"3 \": invalid syntax\nexit status 1",
+    "exit": 1
+  },
+  "7f7a859af925b72e": {
+    "compiler": "# hello\n./main.go:11:4: append(empty, id) (value of type []int) is not used"
+  },
+  "2f5206cdbaaf3545": {
+    "output": "bookings with no nights: [1043]",
+    "exit": 0
+  },
+  "75004cf1052f2867": {
+    "output": "panic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.main()\n\t/tmp/go-playbook/hello/main.go:14 +0x7d\nexit status 2",
+    "exit": 1
+  },
+  "33dd8e97685096f2": {
+    "output": "levels map[ERROR:1 INFO:2]",
+    "exit": 0
+  },
+  "ac83c2be00b2f800": {
+    "output": "Astrid: 38850\nBjorn: 90650",
+    "exit": 0
+  },
+  "848026274efd738a": {
+    "output": "Astrid: 38850\nBjorn: 81585",
+    "exit": 0
+  },
+  "17b8800b3aebd256": {
+    "compiler": "# hello\n./main.go:13:32: invalid operation: sum / len(ratings) (mismatched types float64 and int)"
+  },
+  "110782fbccfa8eeb": {
+    "output": "average: 4.4",
+    "exit": 0
+  }
+}

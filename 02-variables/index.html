@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Variables, types and zero values: Go for PHP developers, week 1 day 2 | Go Playbook</title>
+<meta name="description" content="Day 2 of Go for PHP developers: var and :=, one fixed type per variable, zero values instead of null, conversions on purpose, constants, and the only loop Go has.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/02-variables/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Variables, types and zero values: Go for PHP developers, week 1 day 2 | Go Playbook">
+<meta property="og:description" content="Day 2 of Go for PHP developers: var and :=, one fixed type per variable, zero values instead of null, conversions on purpose, constants, and the only loop Go has.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/02-variables/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Variables, types and zero values: Go for PHP developers, week 1 day 2 | Go Playbook">
+<meta name="twitter:description" content="Day 2 of Go for PHP developers: var and :=, one fixed type per variable, zero values instead of null, conversions on purpose, constants, and the only loop Go has.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 1, Day 2: Variables, types and zero values","description":"Day 2 of Go for PHP developers: var and :=, one fixed type per variable, zero values instead of null, conversions on purpose, constants, and the only loop Go has.","url":"https://sha-hin.github.io/go-playbook/02-variables/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/02-variables/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["var",":=","zero values","type conversion","const","if","for","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 1, Day 2: Variables, types and zero values","item":"https://sha-hin.github.io/go-playbook/02-variables/"}]}]}</script>
+</head>
+<body data-page="02-variables" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 1 · Basics and a first CLI › Day 2 · lesson 2 of 42 · 20 min reading + 45–60 min practice</p>
+<h1>Variables, types and zero values</h1>
+<p class="subtitle">One fixed type per variable, a zero value instead of null, conversions on purpose, and if and for.</p>
+<p class="tags"><span class="ptag">var</span><span class="ptag">:=</span><span class="ptag">zero values</span><span class="ptag">type conversion</span><span class="ptag">const</span><span class="ptag">if</span><span class="ptag">for</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#creating-variables">Creating variables</a></li><li><a href="#the-basic-types">The basic types</a></li><li><a href="#zero-values">Zero values</a></li><li><a href="#converting-between-types">Converting between types</a></li><li><a href="#constants">Constants</a></li><li><a href="#if-and-for">if and for</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>In PHP a variable holds anything, and its type can change from one line to the next. In Go a variable has one type, decided when it is created, for its whole life. The compiler checks every use against it.</p><p>Today: the two ways to create a variable, the basic types, what a variable holds before you set it, how to convert between types, constants, and <code>if</code> and <code>for</code>.</p></section>
+<section id="creating-variables"><h2>Creating variables</h2><div class="blocks"><div class="block"><h3>1. var</h3><p>The long form names the variable, then its type, then the value: <code>var name type = value</code>.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> guest <span class="k">string</span> = <span class="s">&quot;Astrid&quot;</span>
+	<span class="k">var</span> nights <span class="k">int</span> = <span class="n">3</span>
+
+	fmt.<span class="f">Println</span>(guest, <span class="s">&quot;stays&quot;</span>, nights, <span class="s">&quot;nights&quot;</span>)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>Astrid stays 3 nights</code></pre></div><p>The type comes <b>after</b> the name. It reads left to right: “variable guest, a string, set to Astrid”. Every declaration in Go follows that order, function parameters too.</p></div><div class="block"><h3>2. := declares and sets</h3><p>Inside a function you usually write <code>:=</code> instead. Go takes the type from the value on the right.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	guest := <span class="s">&quot;Astrid&quot;</span>
+	nights := <span class="n">3</span>
+	price := <span class="n">129.50</span>
+
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;%s: %d nights at %.2f\n&quot;</span>, guest, nights, price)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;types: %T, %T, %T\n&quot;</span>, guest, nights, price)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>Astrid: 3 nights at 129.50
+types: string, int, float64</code></pre></div><p><code>%T</code> prints a value’s type, and <code>%.2f</code> prints a decimal number with two digits after the point. <code>3</code> became an <code>int</code> and <code>129.50</code> a <code>float64</code>, the default type for a whole number and for a decimal one.</p><p><code>:=</code> creates a <b>new</b> variable. To change an existing one, use plain <code>=</code>: <code>nights = 4</code>. <code>:=</code> works only inside functions; at the top of a file, outside any function, you must write <code>var</code>.</p></div><div class="block"><h3>3. A variable keeps its type</h3><p>Once <code>nights</code> is an <code>int</code>, it holds whole numbers and nothing else:</p><div class="codebox broken">
+<div class="filehead"><span class="path">main.go</span><span class="badge">does not compile</span></div>
+<pre class="code rejected"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	nights := <span class="n">3</span>
+	nights = <span class="s">&quot;four&quot;</span>
+
+	fmt.<span class="f">Println</span>(nights)
+}</code></pre>
+</div><div class="output compiler"><span>go build</span><pre><code><span class="c"># hello</span>
+<span class="c">./main.go:7:11:</span> cannot use &quot;four&quot; (untyped string constant) as int value in assignment</code></pre></div><p>PHP would accept this and change the variable’s type to string. Go stops at the line: <code>&quot;four&quot;</code> is a string, and <code>nights</code> is an <code>int</code>. “Untyped string constant” is how the compiler names a string literal that has not been given a type yet.</p></div><div class="block"><h3>4. Every variable must be used</h3><p>Like the unused import in <a href="../01-go-command/">the first lesson</a>, a variable you create and never read is an error:</p><div class="codebox broken">
+<div class="filehead"><span class="path">main.go</span><span class="badge">does not compile</span></div>
+<pre class="code rejected"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	nights := <span class="n">3</span>
+	total := nights * <span class="n">129</span>
+
+	fmt.<span class="f">Println</span>(nights, <span class="s">&quot;nights&quot;</span>)
+}</code></pre>
+</div><div class="output compiler"><span>go build</span><pre><code><span class="c"># hello</span>
+<span class="c">./main.go:7:2:</span> declared and not used: total</code></pre></div><p>Most of the time it means a bug: you computed something and forgot to use it. Delete the line, or use the variable.</p></div></div></section>
+<section id="the-basic-types"><h2>The basic types</h2><div class="blocks"><div class="block"><div class="tablewrap"><table><thead><tr><th scope="col">Type</th><th scope="col">Holds</th><th scope="col">Example</th></tr></thead>
+<tbody><tr><th scope="row"><code>int</code></th><td>A whole number, 64 bits on any modern machine</td><td><code>nights := 3</code></td></tr><tr><th scope="row"><code>float64</code></th><td>A decimal number</td><td><code>rating := 4.5</code></td></tr><tr><th scope="row"><code>string</code></th><td>Text, as UTF-8 bytes, and immutable</td><td><code>name := &quot;Astrid&quot;</code></td></tr><tr><th scope="row"><code>bool</code></th><td><code>true</code> or <code>false</code></td><td><code>paid := false</code></td></tr><tr><th scope="row"><code>int64</code>, <code>int32</code>, <code>uint8</code>…</th><td>Whole numbers of a fixed size, for files, protocols and databases</td><td><code>var id int64 = 42</code></td></tr></tbody></table></div><p>Use <code>int</code> for counting and <code>float64</code> for measuring, unless a file format or a database column asks for an exact size. <code>byte</code> is another name for <code>uint8</code>, and you will see it whenever Go reads raw data.</p><p>Money is never a <code>float64</code>: <code>0.1 + 0.2</code> is not exactly <code>0.3</code> in binary, in Go or in PHP. Keep money as whole cents in an <code>int64</code>, the way you would store it in a database column.</p></div></div></section>
+<section id="zero-values"><h2>Zero values</h2><div class="blocks"><div class="block"><h3>5. A variable you never set is zero, not null</h3><p>A <code>var</code> with no value gets its type’s <b>zero value</b>: <code>0</code> for numbers, <code>&quot;&quot;</code> for strings, <code>false</code> for booleans.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> nights <span class="k">int</span>
+	<span class="k">var</span> rating <span class="k">float64</span>
+	<span class="k">var</span> guest <span class="k">string</span>
+	<span class="k">var</span> paid <span class="k">bool</span>
+
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;nights=%d rating=%v guest=%q paid=%t\n&quot;</span>, nights, rating, guest, paid)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>nights=0 rating=0 guest=&quot;&quot; paid=false</code></pre></div><p><code>%q</code> prints a string in quotes, so an empty one is visible, and <code>%t</code> prints a boolean. There is no “undefined” and no “uninitialised” in Go: every variable always holds a valid value of its type.</p><p>That replaces a lot of PHP’s <code>null</code> checks. A counter starts at <code>0</code>, a string you build starts as <code>&quot;&quot;</code>, and code that adds to them just works. Where “no value” must be different from zero (a guest count that was never given is not zero guests), Go has other tools, covered when you need them.</p></div></div></section>
+<section id="converting-between-types"><h2>Converting between types</h2><div class="blocks"><div class="block"><h3>6. No automatic conversion</h3><p>PHP converts numbers silently. Go never does, not even from <code>int</code> to <code>float64</code>:</p><div class="codebox broken">
+<div class="filehead"><span class="path">main.go</span><span class="badge">does not compile</span></div>
+<pre class="code rejected"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	total := <span class="n">387.0</span>
+	nights := <span class="n">3</span>
+
+	fmt.<span class="f">Println</span>(total / nights)
+}</code></pre>
+</div><div class="output compiler"><span>go build</span><pre><code><span class="c"># hello</span>
+<span class="c">./main.go:9:14:</span> invalid operation: total / nights (mismatched types float64 and int)</code></pre></div><p>Both sides of <code>/</code> must have the same type. Go will not guess which one you meant, because each choice gives a different answer.</p></div><div class="block"><h3>7. Convert on purpose</h3><p>You convert with the type’s name, like a function call: <code>float64(nights)</code>.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	total := <span class="n">387.0</span>
+	nights := <span class="n">3</span>
+	guests := <span class="n">2</span>
+
+	perNight := total / <span class="k">float64</span>(nights)
+	perGuest := nights / guests
+
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;per night: %.2f\n&quot;</span>, perNight)
+	fmt.<span class="f">Println</span>(<span class="s">&quot;nights per guest:&quot;</span>, perGuest)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>per night: 129.00
+nights per guest: 1</code></pre></div><p>Watch the second line: <code>3 / 2</code> between two <code>int</code>s is <code>1</code>, not <code>1.5</code>. Dividing whole numbers drops the remainder, like PHP’s <code>intdiv()</code>. <code>float64(3) / float64(2)</code> gives <code>1.5</code>.</p><p>Converting a <code>float64</code> to an <code>int</code> drops the decimals: <code>int(2.9)</code> is <code>2</code>. Text to a number is different, because the text may not be a number at all; that comes with errors in the next lesson.</p></div></div></section>
+<section id="constants"><h2>Constants</h2><div class="blocks"><div class="block"><h3>8. const</h3><p>A value that never changes is a <code>const</code>. It is fixed at compile time; assigning to it later is an error.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">const</span> maxGuests = <span class="n">6</span>
+<span class="k">const</span> cleaningFeeCents = <span class="n">4500</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	nights := <span class="n">3</span>
+	nightlyCents := <span class="n">12950</span>
+
+	totalCents := nights*nightlyCents + cleaningFeeCents
+
+	fmt.<span class="f">Println</span>(<span class="s">&quot;max guests:&quot;</span>, maxGuests)
+	fmt.<span class="f">Println</span>(<span class="s">&quot;total in cents:&quot;</span>, totalCents)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>max guests: 6
+total in cents: 43350</code></pre></div><p>Constants can live at the top of the file, outside any function, like PHP’s <code>const</code> in a class. A constant written as a plain number has no fixed type until it is used, which is why <code>maxGuests</code> works with an <code>int</code> here and would work with a <code>float64</code> elsewhere.</p><p>Names start lowercase here. In Go, a capital first letter means “visible outside this package”, like <code>public</code>. Week 2 covers it; until then, lowercase names.</p></div></div></section>
+<section id="if-and-for"><h2>if and for</h2><div class="blocks"><div class="block"><h3>9. if</h3><p>No parentheses around the condition, and the braces are always required, even for one line.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	guests := <span class="n">7</span>
+	maxGuests := <span class="n">6</span>
+
+	<span class="k">if</span> guests &gt; maxGuests {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;too many guests:&quot;</span>, guests)
+	} <span class="k">else</span> <span class="k">if</span> guests == maxGuests {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;full house&quot;</span>)
+	} <span class="k">else</span> {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;room for&quot;</span>, maxGuests-guests, <span class="s">&quot;more&quot;</span>)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>too many guests: 7</code></pre></div><p>The condition must be a <code>bool</code>. PHP’s <code>if ($count)</code> works because PHP treats <code>0</code> as false; in Go, <code>if guests</code> does not compile. Write the comparison: <code>if guests &gt; 0</code>.</p></div><div class="block"><h3>10. for is the only loop</h3><p>Go has no <code>while</code> and no <code>do</code>. <code>for</code> does all of it, in three shapes.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="c">// Like PHP's for: start; condition; step.</span>
+	<span class="k">for</span> night := <span class="n">1</span>; night &lt;= <span class="n">3</span>; night++ {
+		fmt.<span class="f">Println</span>(<span class="s">&quot;night&quot;</span>, night)
+	}
+
+	<span class="c">// Only a condition: PHP's while.</span>
+	balance := <span class="n">100</span>
+	<span class="k">for</span> balance &gt; <span class="n">0</span> {
+		balance -= <span class="n">40</span>
+	}
+	fmt.<span class="f">Println</span>(<span class="s">&quot;balance:&quot;</span>, balance)
+
+	<span class="c">// No condition at all: forever, until break.</span>
+	attempt := <span class="n">0</span>
+	<span class="k">for</span> {
+		attempt++
+		<span class="k">if</span> attempt == <span class="n">3</span> {
+			<span class="k">break</span>
+		}
+	}
+	fmt.<span class="f">Println</span>(<span class="s">&quot;attempts:&quot;</span>, attempt)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>night 1
+night 2
+night 3
+balance: -20
+attempts: 3</code></pre></div><p><code>//</code> starts a comment, as in PHP. <code>night++</code> adds one; in Go it is a statement on its own line, never part of an expression like <code>$a = $i++</code>.</p><p><code>continue</code> skips to the next round and <code>break</code> leaves the loop, as in PHP. Looping over a list has its own form, <code>range</code>, in the slices lesson.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">booking.php</span></div>
+<pre class="code"><code>&lt;?php
+<span class="v">$nights</span> = <span class="n">3</span>;
+<span class="v">$nights</span> = <span class="s">&quot;four&quot;</span>;          <span class="c">// fine: $nights is now a string</span>
+<span class="v">$total</span> = <span class="n">387.0</span> / <span class="v">$nights</span>;  <span class="c">// a TypeError in PHP 8, at runtime</span>
+
+<span class="v">$guest</span>;                    <span class="c">// undefined: null, and a warning when read</span>
+<span class="k">if</span> (<span class="v">$count</span>) { }            <span class="c">// 0, &quot;&quot; and [] are all false</span></code></pre>
+</div><p>In Go every one of these lines is a compile error, found before the program ever runs. The honest cost: you write <code>float64(nights)</code> where PHP converted for you, and you think about types up front.</p><p><code>declare(strict_types=1)</code> and type declarations move PHP part of the way, but only for function parameters and properties, and only at runtime. A Go variable’s type is checked at every use, at compile time.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>A Tour of Go: variables to constants, for and if, one small program</small></summary>
+<div class="testbody"><p>In A Tour of Go, do the basics pages from <a href="https://go.dev/tour/basics/8">Variables</a> to <a href="https://go.dev/tour/basics/16">Numeric Constants</a>, then the flow control pages from <a href="https://go.dev/tour/flowcontrol/1">For</a> to <a href="https://go.dev/tour/flowcontrol/7">If and else</a>. Skip the exercise on page 8 for now; it uses functions, which come next.</p><div class="blocks"><div class="block"><h3>Exercise: a price breakdown</h3><p>A stay costs 12,950 cents a night for 4 nights, plus a 4,500-cent cleaning fee, split between 3 guests. Print the total, then each guest’s share in cents, then what is left over after splitting in whole cents (<code>%</code> gives the remainder). Use a <code>const</code> for the cleaning fee. Then print the share as a decimal amount of euros with two digits.</p></div><div class="block"><details class="solution"><summary>Show the solution</summary><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">const</span> cleaningFeeCents = <span class="n">4500</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	nights := <span class="n">4</span>
+	nightlyCents := <span class="n">12950</span>
+	guests := <span class="n">3</span>
+
+	totalCents := nights*nightlyCents + cleaningFeeCents
+	shareCents := totalCents / guests
+	leftoverCents := totalCents % guests
+
+	fmt.<span class="f">Println</span>(<span class="s">&quot;total:&quot;</span>, totalCents)
+	fmt.<span class="f">Println</span>(<span class="s">&quot;each guest:&quot;</span>, shareCents)
+	fmt.<span class="f">Println</span>(<span class="s">&quot;left over:&quot;</span>, leftoverCents)
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;each guest: %.2f EUR\n&quot;</span>, <span class="k">float64</span>(shareCents)/<span class="n">100</span>)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>total: 56300
+each guest: 18766
+left over: 2
+each guest: 187.66 EUR</code></pre></div></details></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>A variable’s type never changes; convert on purpose with <code>float64(n)</code>, towards the type that keeps the information.</li><li>An unset variable is its zero value (<code>0</code>, <code>&quot;&quot;</code>, <code>false</code>), never null.</li><li>Money is whole cents in an integer, never a <code>float64</code>.</li></ul>
+<button type="button" class="donebtn" data-scene="2" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow: functions that return two values, and errors that are ordinary values you check.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../01-go-command/"><small>← Week 1 · Day 1</small>The go command and your first program</a>
+<a rel="next" href="../03-functions-errors/"><small>Week 1 · Day 3 →</small>Functions and errors</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":false,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":false,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":false,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":false,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":false,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":false,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":false,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":false,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":false,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":false,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":false,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":false,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":false,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":false,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":false,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":false,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":false,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":false,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":false,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":false,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":false,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":false},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":false},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":false},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":false},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

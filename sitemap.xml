@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://sha-hin.github.io/go-playbook/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/00-setup/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/01-go-command/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/02-variables/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/03-functions-errors/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/04-slices-maps/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/05-structs-switch/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/06-logstat-v1/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://sha-hin.github.io/go-playbook/07-checkpoint-1/</loc><lastmod>2026-12-03</lastmod></url>
+</urlset>

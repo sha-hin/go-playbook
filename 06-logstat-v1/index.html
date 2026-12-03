@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Build logstat v1: Go for PHP developers, week 1 day 6 | Go Playbook</title>
+<meta name="description" content="Build day: logstat v1, a Go command-line tool that streams a Laravel log line by line and counts its entries by level, with clear errors on stderr and exit codes. Uses only Week 1 Go.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/06-logstat-v1/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Build logstat v1: Go for PHP developers, week 1 day 6 | Go Playbook">
+<meta property="og:description" content="Build day: logstat v1, a Go command-line tool that streams a Laravel log line by line and counts its entries by level, with clear errors on stderr and exit codes. Uses only Week 1 Go.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/06-logstat-v1/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Build logstat v1: Go for PHP developers, week 1 day 6 | Go Playbook">
+<meta name="twitter:description" content="Build day: logstat v1, a Go command-line tool that streams a Laravel log line by line and counts its entries by level, with clear errors on stderr and exit codes. Uses only Week 1 Go.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 1, Day 6: Build logstat v1","description":"Build day: logstat v1, a Go command-line tool that streams a Laravel log line by line and counts its entries by level, with clear errors on stderr and exit codes. Uses only Week 1 Go.","url":"https://sha-hin.github.io/go-playbook/06-logstat-v1/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/06-logstat-v1/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["os.Args","os.Open","bufio.Scanner","defer","os.Exit","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 1, Day 6: Build logstat v1","item":"https://sha-hin.github.io/go-playbook/06-logstat-v1/"}]}]}</script>
+</head>
+<body data-page="06-logstat-v1" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 1 · Basics and a first CLI › Day 6 · lesson 6 of 42 · 15 min reading + 2 h practice</p>
+<h1>Build logstat v1</h1>
+<p class="subtitle">A CLI that reads a laravel.log and counts entries by level, using only what this week taught.</p>
+<p class="tags"><span class="ptag">os.Args</span><span class="ptag">os.Open</span><span class="ptag">bufio.Scanner</span><span class="ptag">defer</span><span class="ptag">os.Exit</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#task">The task</a></li><li><a href="#what-a-laravel-log-looks-like">What a Laravel log looks like</a></li><li><a href="#step-1-read-the-path-from-the-command-line">Step 1: read the path from the command line</a></li><li><a href="#step-2-stream-the-file-one-line-at-a-time">Step 2: stream the file, one line at a time</a></li><li><a href="#step-3-recognise-entries-and-count-them">Step 3: recognise entries and count them</a></li><li><a href="#step-4-the-line-that-is-too-long">Step 4: the line that is too long</a></li><li><a href="#try-it-on-a-real-log">Try it on a real log</a></li><li><a href="#php">The same tool in PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>Today you build a real tool from scratch, using only what this week taught plus a few standard library functions, each explained where it appears. It is small, it works on a real <code>storage/logs/laravel.log</code>, and it is the first repository of your four.</p><p>It is built in four versions of the same file. Each new version is shown whole, with what changed marked.</p></section>
+<section class="incident task" id="task" aria-label="The task">
+<p class="inc-head"><span class="inc-dot" aria-hidden="true"></span>#ops<span class="inc-when">Monday 10:20</span></p>
+<p class="inc-msg"><span class="inc-who">Omar · backend</span>The production <code>laravel.log</code> is 1.4 GB again. Before I rotate it: how many errors and criticals did we get, compared with warnings? <code>grep -c</code> per level is slow, and it also counts stack-trace lines that happen to contain the word.</p><p class="inc-msg"><span class="inc-who">Omar · backend</span>Something we can copy to the server: one binary, a count per level, and a clear message when the file is missing.</p>
+</section>
+<section id="what-a-laravel-log-looks-like"><h2>What a Laravel log looks like</h2><p>Every entry starts with a line like <code>[2026-11-30 09:41:03] production.ERROR: message {context}</code>: a timestamp in brackets, the environment, a dot, the level, a colon. An exception adds more lines after it: <code>[stacktrace]</code>, one <code>#0 …</code> line per frame, and a closing <code>&quot;}</code>. Those are part of the entry above them.</p><p>So the tool must count <b>only entry lines</b>, which is exactly where <code>grep</code> goes wrong. Here is the sample this page runs on: 9 complete entries, 9 lines that belong to two of them, and one entry cut off after <code>production.INF</code>, the way a log looks after the disk filled up.</p><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">laravel.log</span></div>
+<pre class="code"><code>[2026-11-30 08:00:01] production.INFO: Scheduled command started {&quot;command&quot;:&quot;bookings:expire-holds&quot;}
+[2026-11-30 08:00:02] production.INFO: Scheduled command finished {&quot;command&quot;:&quot;bookings:expire-holds&quot;,&quot;expired&quot;:3}
+[2026-11-30 09:14:27] production.WARNING: Stripe webhook retried {&quot;event&quot;:&quot;evt_1QX2&quot;,&quot;attempt&quot;:2}
+[2026-11-30 09:41:03] production.ERROR: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock {&quot;exception&quot;:&quot;[object] (Illuminate\\Database\\QueryException(code: 40001): SQLSTATE[40001]: Serialization failure at /var/www/vendor/laravel/framework/src/Illuminate/Database/Connection.php:825)
+[stacktrace]
+#0 /var/www/vendor/laravel/framework/src/Illuminate/Database/Connection.php(779): Illuminate\\Database\\Connection-&gt;runQueryCallback()
+#1 /var/www/app/Actions/ConfirmBooking.php(41): Illuminate\\Database\\Connection-&gt;transaction()
+#2 {main}
+&quot;}
+[2026-11-30 09:41:04] production.INFO: Booking confirmed {&quot;booking&quot;:5521}
+[2026-11-30 10:02:59] production.NOTICE: Guest changed dates {&quot;booking&quot;:5498}
+[2026-11-30 11:30:12] production.ERROR: cURL error 28: Operation timed out after 10001 milliseconds {&quot;exception&quot;:&quot;[object] (GuzzleHttp\\Exception\\ConnectException(code: 0): cURL error 28 at /var/www/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:275)
+[stacktrace]
+#0 /var/www/app/Channels/AirbnbClient.php(88): GuzzleHttp\\Client-&gt;request()
+#1 {main}
+&quot;}
+[2026-11-30 12:00:00] production.CRITICAL: Queue worker stopped {&quot;queue&quot;:&quot;channels&quot;}
+[2026-11-30 12:00:07] production.INF
+[2026-11-30 12:00:09] production.INFO: Queue worker started {&quot;queue&quot;:&quot;channels&quot;}</code></pre>
+</div></div></div></section>
+<section id="step-1-read-the-path-from-the-command-line"><h2>Step 1: read the path from the command line</h2><div class="blocks"><div class="block"><p><code>mkdir logstat</code>, <code>cd logstat</code>, <code>go mod init logstat</code>, then this. <code>os.Args</code> is a <code>[]string</code> of the command-line arguments. Element 0 is the program’s own name, so one path means a length of 2.</p><p><code>fmt.Fprintln(os.Stderr, …)</code> prints to <b>stderr</b>, where error messages belong; <code>Println</code> is the same thing for stdout. <code>os.Exit(2)</code> ends the program with exit code 2, the usual code for “used the wrong way”. Scripts and Laravel will rely on these codes in Week 4.</p><p>From here on the page builds the program with <code>go build</code> and runs <code>./logstat</code>, so the real exit code shows. <code>go run</code> would report a failure as <code>exit status 2</code> and exit with 1 itself.</p><div class="codebox">
+<div class="filehead"><span class="path">logstat/main.go</span><span class="badge new">new file</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">if</span> <span class="f">len</span>(os.Args) != <span class="n">2</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;usage: logstat &lt;path to laravel.log&gt;&quot;</span>)
+		os.<span class="f">Exit</span>(<span class="n">2</span>)
+	}
+	path := os.Args[<span class="n">1</span>]
+
+	fmt.<span class="f">Println</span>(<span class="s">&quot;reading&quot;</span>, path)
+}</code></pre>
+</div><div class="output"><span>$ ./logstat laravel.log</span><pre><code>reading laravel.log</code></pre></div></div><div class="block"><div class="output failed"><span>$ ./logstat</span><pre><code>usage: logstat &lt;path to laravel.log&gt;
+<span class="exit">exit code 2</span></code></pre></div><p>Without a path: the usage message, and exit code 2.</p></div></div></section>
+<section id="step-2-stream-the-file-one-line-at-a-time"><h2>Step 2: stream the file, one line at a time</h2><div class="blocks"><div class="block"><h3>Why line by line</h3><p><code>os.ReadFile</code> would read the whole file into memory, like PHP’s <code>file_get_contents</code>: 1.4 GB of RAM for a 1.4 GB log. A <code>bufio.Scanner</code> reads the file in small chunks and hands you one line at a time, so memory stays flat whatever the file size. <code>scanner.Scan()</code> moves to the next line and returns <code>false</code> at the end; <code>scanner.Text()</code> is the current line, without its newline.</p><p><code>Scan</code> returns <code>false</code> for two reasons: the end of the file, or a read error. <code>scanner.Err()</code> after the loop tells them apart: <code>nil</code> means the end. Skip that check and a failed read looks like a short file, a silent wrong answer.</p></div><div class="block"><h3>defer, and why main calls run</h3><p><code>os.Open</code> returns the file and an error, the shape from <a href="../03-functions-errors/">the errors lesson</a>. An open file must be closed. <code>defer file.Close()</code> schedules the call for the moment <code>run</code> returns, whichever <code>return</code> that is. Writing it on the line right after the successful open is the Go habit, like a <code>finally</code> you cannot forget.</p><p><code>os.Exit</code> ends the program at once and does <b>not</b> run deferred calls. So the work lives in <code>run</code>, which returns an error, and only <code>main</code> decides the message and the exit code. Every tool in this course has that shape. (The error of <code>Close</code> itself is ignored here: the file was only read, so there is nothing to lose. A file you write is different; Week 3 handles it.)</p><div class="codebox changed">
+<div class="filehead"><span class="path">logstat/main.go</span><span class="badge">changed since the version above: <span class="plus">+25</span> <span class="minus">−3</span></span></div>
+<pre class="code diff" data-copy="package main
+
+import (
+	&quot;bufio&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, &quot;usage: logstat &lt;path to laravel.log&gt;&quot;)
+		os.Exit(2)
+	}
+	if err := run(os.Args[1]); err != nil {
+		fmt.Fprintln(os.Stderr, &quot;logstat:&quot;, err)
+		os.Exit(1)
+	}
+}
+
+func run(path string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	lines := 0
+	for scanner.Scan() {
+		lines++
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf(&quot;reading %s after line %d: %v&quot;, path, lines, err)
+	}
+
+	fmt.Println(path, &quot;has&quot;, lines, &quot;lines&quot;)
+	return nil
+}"><code><span class="ln"><span class="k">package</span> main</span><span class="ln"> </span><span class="ln"><span class="k">import</span> (</span><span class="ln add">	<span class="s">&quot;bufio&quot;</span></span><span class="ln">	<span class="s">&quot;fmt&quot;</span></span><span class="ln">	<span class="s">&quot;os&quot;</span></span><span class="ln">)</span><span class="ln"> </span><span class="ln"><span class="k">func</span> <span class="f">main</span>() {</span><span class="ln">	<span class="k">if</span> <span class="f">len</span>(os.Args) != <span class="n">2</span> {</span><span class="ln">		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;usage: logstat &lt;path to laravel.log&gt;&quot;</span>)</span><span class="ln">		os.<span class="f">Exit</span>(<span class="n">2</span>)</span><span class="ln">	}</span><span class="ln del">	path := os.Args[<span class="n">1</span>]</span><span class="ln del"> </span><span class="ln del">	fmt.<span class="f">Println</span>(<span class="s">&quot;reading&quot;</span>, path)</span><span class="ln add">	<span class="k">if</span> err := <span class="f">run</span>(os.Args[<span class="n">1</span>]); err != <span class="k">nil</span> {</span><span class="ln add">		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;logstat:&quot;</span>, err)</span><span class="ln add">		os.<span class="f">Exit</span>(<span class="n">1</span>)</span><span class="ln add">	}</span><span class="ln add">}</span><span class="ln add"> </span><span class="ln add"><span class="k">func</span> <span class="f">run</span>(path <span class="k">string</span>) <span class="k">error</span> {</span><span class="ln add">	file, err := os.<span class="f">Open</span>(path)</span><span class="ln add">	<span class="k">if</span> err != <span class="k">nil</span> {</span><span class="ln add">		<span class="k">return</span> err</span><span class="ln add">	}</span><span class="ln add">	<span class="k">defer</span> file.<span class="f">Close</span>()</span><span class="ln add"> </span><span class="ln add">	scanner := bufio.<span class="f">NewScanner</span>(file)</span><span class="ln add">	lines := <span class="n">0</span></span><span class="ln add">	<span class="k">for</span> scanner.<span class="f">Scan</span>() {</span><span class="ln add">		lines++</span><span class="ln add">	}</span><span class="ln add">	<span class="k">if</span> err := scanner.<span class="f">Err</span>(); err != <span class="k">nil</span> {</span><span class="ln add">		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reading %s after line %d: %v&quot;</span>, path, lines, err)</span><span class="ln add">	}</span><span class="ln add"> </span><span class="ln add">	fmt.<span class="f">Println</span>(path, <span class="s">&quot;has&quot;</span>, lines, <span class="s">&quot;lines&quot;</span>)</span><span class="ln add">	<span class="k">return</span> <span class="k">nil</span></span><span class="ln">}</span></code></pre>
+</div><div class="output"><span>$ ./logstat laravel.log</span><pre><code>laravel.log has 19 lines</code></pre></div><p>19 lines: 10 that start an entry and 9 that belong to two of them.</p></div><div class="block"><div class="output failed"><span>$ ./logstat storage/logs/laravel.log</span><pre><code>logstat: open storage/logs/laravel.log: no such file or directory
+<span class="exit">exit code 1</span></code></pre></div><p>A path that does not exist: the operating system’s reason, with the path in it, and exit code 1. <code>os.Open</code>’s error already names the file, so <code>run</code> returns it as it is.</p></div></div></section>
+<section id="step-3-recognise-entries-and-count-them"><h2>Step 3: recognise entries and count them</h2><div class="blocks"><div class="block"><h3>The pieces</h3><p><code>Level</code> and its constants are the named type from <a href="../05-structs-switch/">the structs lesson</a>, now with all eight levels. <code>levelNames</code> is a slice, so it cannot be a <code>const</code>: a <code>var</code> at the top of the file is a package-level variable, visible to every function in the file. The comment above a type, a variable or a function starts with its name; that is Go’s documentation style, read by <code>go doc</code> and your editor.</p><p><code>isEntry</code> checks the shape of the start of the line: <code>[</code>, then 19 characters of timestamp, then <code>] </code>. Reading <code>line[20]</code> gives one byte of the string. The <code>len(line) &gt; 22</code> check comes first, so a short line can never index past its end and panic. <code>[stacktrace]</code> is too short, and <code>#0 …</code> does not start with <code>[</code>.</p><p><code>entryLevel</code> uses <code>strings.Cut(s, sep)</code>, which splits a string at the first <code>sep</code> and returns the part before, the part after, and whether <code>sep</code> was found at all. The <code>found</code> check is what turns the cut-off line into an error instead of a wrong level. The loop compares the name with each known name, and <code>Level(i)</code> converts the position into a <code>Level</code>.</p><p>A broken entry is reported on stderr with its line number and counted, never skipped silently: a count that is quietly wrong is worse than no count.</p></div><div class="block"><h3>The program</h3><div class="codebox changed">
+<div class="filehead"><span class="path">logstat/main.go</span><span class="badge">changed since the version above: <span class="plus">+70</span> <span class="minus">−8</span></span></div>
+<pre class="code diff" data-copy="package main
+
+import (
+	&quot;bufio&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+	&quot;strings&quot;
+)
+
+// Level is one of the eight levels Laravel writes (they come from Monolog), in order of severity.
+type Level int
+
+const (
+	Debug Level = iota
+	Info
+	Notice
+	Warning
+	Error
+	Critical
+	Alert
+	Emergency
+)
+
+// levelNames[level] is the name Laravel writes for that level.
+var levelNames = []string{&quot;DEBUG&quot;, &quot;INFO&quot;, &quot;NOTICE&quot;, &quot;WARNING&quot;, &quot;ERROR&quot;, &quot;CRITICAL&quot;, &quot;ALERT&quot;, &quot;EMERGENCY&quot;}
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, &quot;usage: logstat &lt;path to laravel.log&gt;&quot;)
+		os.Exit(2)
+	}
+	if err := run(os.Args[1]); err != nil {
+		fmt.Fprintln(os.Stderr, &quot;logstat:&quot;, err)
+		os.Exit(1)
+	}
+}
+
+func run(path string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	counts := map[Level]int{}
+	entries, otherLines, broken := 0, 0, 0
+	lineNumber := 0
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		lineNumber++
+		line := scanner.Text()
+		if !isEntry(line) {
+			otherLines++
+			continue
+		}
+		level, err := entryLevel(line)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, &quot;logstat: line %d: %v\n&quot;, lineNumber, err)
+			broken++
+			continue
+		}
+		counts[level]++
+		entries++
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf(&quot;reading %s after line %d: %v&quot;, path, lineNumber, err)
+	}
+
+	fmt.Printf(&quot;%s: %d entries, %d other lines, %d broken\n\n&quot;, path, entries, otherLines, broken)
+	for i, name := range levelNames {
+		fmt.Printf(&quot;%-10s %8d\n&quot;, name, counts[Level(i)])
+	}
+	return nil
+}
+
+// isEntry reports whether a line starts a log entry: &quot;[2026-11-30 09:41:03] ...&quot;. Lines of a stack
+// trace, &quot;[stacktrace]&quot; and the closing &quot;}&quot; belong to the entry above them.
+func isEntry(line string) bool {
+	return len(line) &gt; 22 &amp;&amp; line[0] == '[' &amp;&amp; line[20] == ']' &amp;&amp; line[21] == ' '
+}
+
+// entryLevel reads the level of an entry line: &quot;[2026-11-30 09:41:03] production.ERROR: message&quot;.
+func entryLevel(line string) (Level, error) {
+	rest := line[22:] // &quot;production.ERROR: message&quot;
+	head, _, found := strings.Cut(rest, &quot;: &quot;)
+	if !found {
+		return Debug, fmt.Errorf(&quot;no level in %q&quot;, rest)
+	}
+	_, name, found := strings.Cut(head, &quot;.&quot;)
+	if !found {
+		return Debug, fmt.Errorf(&quot;no environment before the level in %q&quot;, head)
+	}
+	for i, known := range levelNames {
+		if name == known {
+			return Level(i), nil
+		}
+	}
+	return Debug, fmt.Errorf(&quot;unknown level %q&quot;, name)
+}"><code><span class="ln"><span class="k">package</span> main</span><span class="ln"> </span><span class="ln"><span class="k">import</span> (</span><span class="ln">	<span class="s">&quot;bufio&quot;</span></span><span class="ln">	<span class="s">&quot;fmt&quot;</span></span><span class="ln">	<span class="s">&quot;os&quot;</span></span><span class="ln del">)</span><span class="ln del"> </span><span class="ln add">	<span class="s">&quot;strings&quot;</span></span><span class="ln add">)</span><span class="ln add"> </span><span class="ln add"><span class="c">// Level is one of the eight levels Laravel writes (they come from Monolog), in order of severity.</span></span><span class="ln add"><span class="k">type</span> <span class="t">Level</span> <span class="k">int</span></span><span class="ln add"> </span><span class="ln add"><span class="k">const</span> (</span><span class="ln add">	Debug <span class="t">Level</span> = <span class="k">iota</span></span><span class="ln add">	Info</span><span class="ln add">	Notice</span><span class="ln add">	Warning</span><span class="ln add">	Error</span><span class="ln add">	Critical</span><span class="ln add">	Alert</span><span class="ln add">	Emergency</span><span class="ln add">)</span><span class="ln add"> </span><span class="ln add"><span class="c">// levelNames[level] is the name Laravel writes for that level.</span></span><span class="ln add"><span class="k">var</span> levelNames = []<span class="k">string</span>{<span class="s">&quot;DEBUG&quot;</span>, <span class="s">&quot;INFO&quot;</span>, <span class="s">&quot;NOTICE&quot;</span>, <span class="s">&quot;WARNING&quot;</span>, <span class="s">&quot;ERROR&quot;</span>, <span class="s">&quot;CRITICAL&quot;</span>, <span class="s">&quot;ALERT&quot;</span>, <span class="s">&quot;EMERGENCY&quot;</span>}</span><span class="ln add"> </span><span class="ln"><span class="k">func</span> <span class="f">main</span>() {</span><span class="ln">	<span class="k">if</span> <span class="f">len</span>(os.Args) != <span class="n">2</span> {</span><span class="ln">		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;usage: logstat &lt;path to laravel.log&gt;&quot;</span>)</span><details class="fold"><summary>12 unchanged lines</summary><span class="ln">		os.<span class="f">Exit</span>(<span class="n">2</span>)</span><span class="ln">	}</span><span class="ln">	<span class="k">if</span> err := <span class="f">run</span>(os.Args[<span class="n">1</span>]); err != <span class="k">nil</span> {</span><span class="ln">		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;logstat:&quot;</span>, err)</span><span class="ln">		os.<span class="f">Exit</span>(<span class="n">1</span>)</span><span class="ln">	}</span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="k">func</span> <span class="f">run</span>(path <span class="k">string</span>) <span class="k">error</span> {</span><span class="ln">	file, err := os.<span class="f">Open</span>(path)</span><span class="ln">	<span class="k">if</span> err != <span class="k">nil</span> {</span><span class="ln">		<span class="k">return</span> err</span></details><span class="ln">	}</span><span class="ln">	<span class="k">defer</span> file.<span class="f">Close</span>()</span><span class="ln"> </span><span class="ln add">	counts := <span class="k">map</span>[Level]<span class="k">int</span>{}</span><span class="ln add">	entries, otherLines, broken := <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span></span><span class="ln add">	lineNumber := <span class="n">0</span></span><span class="ln add"> </span><span class="ln">	scanner := bufio.<span class="f">NewScanner</span>(file)</span><span class="ln del">	lines := <span class="n">0</span></span><span class="ln">	<span class="k">for</span> scanner.<span class="f">Scan</span>() {</span><span class="ln del">		lines++</span><span class="ln add">		lineNumber++</span><span class="ln add">		line := scanner.<span class="f">Text</span>()</span><span class="ln add">		<span class="k">if</span> !<span class="f">isEntry</span>(line) {</span><span class="ln add">			otherLines++</span><span class="ln add">			<span class="k">continue</span></span><span class="ln add">		}</span><span class="ln add">		level, err := <span class="f">entryLevel</span>(line)</span><span class="ln add">		<span class="k">if</span> err != <span class="k">nil</span> {</span><span class="ln add">			fmt.<span class="f">Fprintf</span>(os.Stderr, <span class="s">&quot;logstat: line %d: %v\n&quot;</span>, lineNumber, err)</span><span class="ln add">			broken++</span><span class="ln add">			<span class="k">continue</span></span><span class="ln add">		}</span><span class="ln add">		counts[level]++</span><span class="ln add">		entries++</span><span class="ln">	}</span><span class="ln">	<span class="k">if</span> err := scanner.<span class="f">Err</span>(); err != <span class="k">nil</span> {</span><span class="ln del">		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reading %s after line %d: %v&quot;</span>, path, lines, err)</span><span class="ln del">	}</span><span class="ln del"> </span><span class="ln del">	fmt.<span class="f">Println</span>(path, <span class="s">&quot;has&quot;</span>, lines, <span class="s">&quot;lines&quot;</span>)</span><span class="ln add">		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reading %s after line %d: %v&quot;</span>, path, lineNumber, err)</span><span class="ln add">	}</span><span class="ln add"> </span><span class="ln add">	fmt.<span class="f">Printf</span>(<span class="s">&quot;%s: %d entries, %d other lines, %d broken\n\n&quot;</span>, path, entries, otherLines, broken)</span><span class="ln add">	<span class="k">for</span> i, name := <span class="k">range</span> levelNames {</span><span class="ln add">		fmt.<span class="f">Printf</span>(<span class="s">&quot;%-10s %8d\n&quot;</span>, name, counts[<span class="f">Level</span>(i)])</span><span class="ln add">	}</span><span class="ln">	<span class="k">return</span> <span class="k">nil</span></span><span class="ln">}</span><span class="ln add"> </span><span class="ln add"><span class="c">// isEntry reports whether a line starts a log entry: &quot;[2026-11-30 09:41:03] ...&quot;. Lines of a stack</span></span><span class="ln add"><span class="c">// trace, &quot;[stacktrace]&quot; and the closing &quot;}&quot; belong to the entry above them.</span></span><span class="ln add"><span class="k">func</span> <span class="f">isEntry</span>(line <span class="k">string</span>) <span class="k">bool</span> {</span><span class="ln add">	<span class="k">return</span> <span class="f">len</span>(line) &gt; <span class="n">22</span> &amp;&amp; line[<span class="n">0</span>] == <span class="s">'['</span> &amp;&amp; line[<span class="n">20</span>] == <span class="s">']'</span> &amp;&amp; line[<span class="n">21</span>] == <span class="s">' '</span></span><span class="ln add">}</span><span class="ln add"> </span><span class="ln add"><span class="c">// entryLevel reads the level of an entry line: &quot;[2026-11-30 09:41:03] production.ERROR: message&quot;.</span></span><span class="ln add"><span class="k">func</span> <span class="f">entryLevel</span>(line <span class="k">string</span>) (Level, <span class="k">error</span>) {</span><span class="ln add">	rest := line[<span class="n">22</span>:] <span class="c">// &quot;production.ERROR: message&quot;</span></span><span class="ln add">	head, _, found := strings.<span class="f">Cut</span>(rest, <span class="s">&quot;: &quot;</span>)</span><span class="ln add">	<span class="k">if</span> !found {</span><span class="ln add">		<span class="k">return</span> Debug, fmt.<span class="f">Errorf</span>(<span class="s">&quot;no level in %q&quot;</span>, rest)</span><span class="ln add">	}</span><span class="ln add">	_, name, found := strings.<span class="f">Cut</span>(head, <span class="s">&quot;.&quot;</span>)</span><span class="ln add">	<span class="k">if</span> !found {</span><span class="ln add">		<span class="k">return</span> Debug, fmt.<span class="f">Errorf</span>(<span class="s">&quot;no environment before the level in %q&quot;</span>, head)</span><span class="ln add">	}</span><span class="ln add">	<span class="k">for</span> i, known := <span class="k">range</span> levelNames {</span><span class="ln add">		<span class="k">if</span> name == known {</span><span class="ln add">			<span class="k">return</span> <span class="f">Level</span>(i), <span class="k">nil</span></span><span class="ln add">		}</span><span class="ln add">	}</span><span class="ln add">	<span class="k">return</span> Debug, fmt.<span class="f">Errorf</span>(<span class="s">&quot;unknown level %q&quot;</span>, name)</span><span class="ln add">}</span></code></pre>
+</div><div class="output"><span>$ ./logstat laravel.log</span><pre><code>logstat: line 18: no level in &quot;production.INF&quot;
+laravel.log: 9 entries, 9 other lines, 1 broken
+
+DEBUG             0
+INFO              4
+NOTICE            1
+WARNING           1
+ERROR             2
+CRITICAL          1
+ALERT             0
+EMERGENCY         0</code></pre></div><p>9 entries, 9 other lines and 1 broken entry, as counted by hand above. The two ERROR entries brought 9 lines of stack trace with them, and none of those were counted, even the <code>[stacktrace]</code> lines that start with a bracket. The warning about line 18 went to stderr while the file was read, the report to stdout at the end; a script can keep them apart with <code>2&gt; errors.txt</code>.</p></div></div></section>
+<section id="step-4-the-line-that-is-too-long"><h2>Step 4: the line that is too long</h2><div class="blocks"><div class="block"><h3>A real failure</h3><p>Laravel writes an entry’s whole context on its first line. A job that logs the API response it could not process can make that one line hundreds of kilobytes long. Here is the same program on a log with one 200 KB line:</p><div class="output failed"><span>$ ./logstat laravel.log</span><pre><code>logstat: line 18: no level in &quot;production.INF&quot;
+logstat: reading laravel.log after line 19: bufio.Scanner: token too long
+<span class="exit">exit code 1</span></code></pre></div><p>A <code>bufio.Scanner</code> refuses lines longer than 64 KB by default. Because the program checks <code>scanner.Err()</code>, it stops with a clear message and exit code 1. Without that check, it would print counts for the first 19 lines as if the file ended there.</p></div><div class="block"><h3>The fix: a larger limit</h3><p><code>scanner.Buffer(buffer, max)</code> sets the scanner’s starting buffer and the longest line it will accept. The buffer grows only when a long line arrives, so memory stays small for normal lines. The limit is a named constant with a comment saying why it exists.</p><div class="codebox changed">
+<div class="filehead"><span class="path">logstat/main.go</span><span class="badge">changed since the version above: <span class="plus">+5</span></span></div>
+<pre class="code diff" data-copy="package main
+
+import (
+	&quot;bufio&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+	&quot;strings&quot;
+)
+
+// Level is one of the eight levels Laravel writes (they come from Monolog), in order of severity.
+type Level int
+
+const (
+	Debug Level = iota
+	Info
+	Notice
+	Warning
+	Error
+	Critical
+	Alert
+	Emergency
+)
+
+// levelNames[level] is the name Laravel writes for that level.
+var levelNames = []string{&quot;DEBUG&quot;, &quot;INFO&quot;, &quot;NOTICE&quot;, &quot;WARNING&quot;, &quot;ERROR&quot;, &quot;CRITICAL&quot;, &quot;ALERT&quot;, &quot;EMERGENCY&quot;}
+
+// maxLineBytes is the longest line logstat accepts. Laravel writes a whole entry's context on its
+// first line, and a job that logs an API response can make that line very long.
+const maxLineBytes = 16 * 1024 * 1024
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, &quot;usage: logstat &lt;path to laravel.log&gt;&quot;)
+		os.Exit(2)
+	}
+	if err := run(os.Args[1]); err != nil {
+		fmt.Fprintln(os.Stderr, &quot;logstat:&quot;, err)
+		os.Exit(1)
+	}
+}
+
+func run(path string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	counts := map[Level]int{}
+	entries, otherLines, broken := 0, 0, 0
+	lineNumber := 0
+
+	scanner := bufio.NewScanner(file)
+	scanner.Buffer(make([]byte, 0, 64*1024), maxLineBytes)
+	for scanner.Scan() {
+		lineNumber++
+		line := scanner.Text()
+		if !isEntry(line) {
+			otherLines++
+			continue
+		}
+		level, err := entryLevel(line)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, &quot;logstat: line %d: %v\n&quot;, lineNumber, err)
+			broken++
+			continue
+		}
+		counts[level]++
+		entries++
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf(&quot;reading %s after line %d: %v&quot;, path, lineNumber, err)
+	}
+
+	fmt.Printf(&quot;%s: %d entries, %d other lines, %d broken\n\n&quot;, path, entries, otherLines, broken)
+	for i, name := range levelNames {
+		fmt.Printf(&quot;%-10s %8d\n&quot;, name, counts[Level(i)])
+	}
+	return nil
+}
+
+// isEntry reports whether a line starts a log entry: &quot;[2026-11-30 09:41:03] ...&quot;. Lines of a stack
+// trace, &quot;[stacktrace]&quot; and the closing &quot;}&quot; belong to the entry above them.
+func isEntry(line string) bool {
+	return len(line) &gt; 22 &amp;&amp; line[0] == '[' &amp;&amp; line[20] == ']' &amp;&amp; line[21] == ' '
+}
+
+// entryLevel reads the level of an entry line: &quot;[2026-11-30 09:41:03] production.ERROR: message&quot;.
+func entryLevel(line string) (Level, error) {
+	rest := line[22:] // &quot;production.ERROR: message&quot;
+	head, _, found := strings.Cut(rest, &quot;: &quot;)
+	if !found {
+		return Debug, fmt.Errorf(&quot;no level in %q&quot;, rest)
+	}
+	_, name, found := strings.Cut(head, &quot;.&quot;)
+	if !found {
+		return Debug, fmt.Errorf(&quot;no environment before the level in %q&quot;, head)
+	}
+	for i, known := range levelNames {
+		if name == known {
+			return Level(i), nil
+		}
+	}
+	return Debug, fmt.Errorf(&quot;unknown level %q&quot;, name)
+}"><code><details class="fold"><summary>23 unchanged lines</summary><span class="ln"><span class="k">package</span> main</span><span class="ln"> </span><span class="ln"><span class="k">import</span> (</span><span class="ln">	<span class="s">&quot;bufio&quot;</span></span><span class="ln">	<span class="s">&quot;fmt&quot;</span></span><span class="ln">	<span class="s">&quot;os&quot;</span></span><span class="ln">	<span class="s">&quot;strings&quot;</span></span><span class="ln">)</span><span class="ln"> </span><span class="ln"><span class="c">// Level is one of the eight levels Laravel writes (they come from Monolog), in order of severity.</span></span><span class="ln"><span class="k">type</span> <span class="t">Level</span> <span class="k">int</span></span><span class="ln"> </span><span class="ln"><span class="k">const</span> (</span><span class="ln">	Debug <span class="t">Level</span> = <span class="k">iota</span></span><span class="ln">	Info</span><span class="ln">	Notice</span><span class="ln">	Warning</span><span class="ln">	Error</span><span class="ln">	Critical</span><span class="ln">	Alert</span><span class="ln">	Emergency</span><span class="ln">)</span><span class="ln"> </span></details><span class="ln"><span class="c">// levelNames[level] is the name Laravel writes for that level.</span></span><span class="ln"><span class="k">var</span> levelNames = []<span class="k">string</span>{<span class="s">&quot;DEBUG&quot;</span>, <span class="s">&quot;INFO&quot;</span>, <span class="s">&quot;NOTICE&quot;</span>, <span class="s">&quot;WARNING&quot;</span>, <span class="s">&quot;ERROR&quot;</span>, <span class="s">&quot;CRITICAL&quot;</span>, <span class="s">&quot;ALERT&quot;</span>, <span class="s">&quot;EMERGENCY&quot;</span>}</span><span class="ln"> </span><span class="ln add"><span class="c">// maxLineBytes is the longest line logstat accepts. Laravel writes a whole entry's context on its</span></span><span class="ln add"><span class="c">// first line, and a job that logs an API response can make that line very long.</span></span><span class="ln add"><span class="k">const</span> maxLineBytes = <span class="n">16</span> * <span class="n">1024</span> * <span class="n">1024</span></span><span class="ln add"> </span><span class="ln"><span class="k">func</span> <span class="f">main</span>() {</span><span class="ln">	<span class="k">if</span> <span class="f">len</span>(os.Args) != <span class="n">2</span> {</span><span class="ln">		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;usage: logstat &lt;path to laravel.log&gt;&quot;</span>)</span><details class="fold"><summary>17 unchanged lines</summary><span class="ln">		os.<span class="f">Exit</span>(<span class="n">2</span>)</span><span class="ln">	}</span><span class="ln">	<span class="k">if</span> err := <span class="f">run</span>(os.Args[<span class="n">1</span>]); err != <span class="k">nil</span> {</span><span class="ln">		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;logstat:&quot;</span>, err)</span><span class="ln">		os.<span class="f">Exit</span>(<span class="n">1</span>)</span><span class="ln">	}</span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="k">func</span> <span class="f">run</span>(path <span class="k">string</span>) <span class="k">error</span> {</span><span class="ln">	file, err := os.<span class="f">Open</span>(path)</span><span class="ln">	<span class="k">if</span> err != <span class="k">nil</span> {</span><span class="ln">		<span class="k">return</span> err</span><span class="ln">	}</span><span class="ln">	<span class="k">defer</span> file.<span class="f">Close</span>()</span><span class="ln"> </span><span class="ln">	counts := <span class="k">map</span>[Level]<span class="k">int</span>{}</span><span class="ln">	entries, otherLines, broken := <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span></span></details><span class="ln">	lineNumber := <span class="n">0</span></span><span class="ln"> </span><span class="ln">	scanner := bufio.<span class="f">NewScanner</span>(file)</span><span class="ln add">	scanner.<span class="f">Buffer</span>(<span class="f">make</span>([]<span class="k">byte</span>, <span class="n">0</span>, <span class="n">64</span>*<span class="n">1024</span>), maxLineBytes)</span><span class="ln">	<span class="k">for</span> scanner.<span class="f">Scan</span>() {</span><span class="ln">		lineNumber++</span><span class="ln">		line := scanner.<span class="f">Text</span>()</span><details class="fold"><summary>48 unchanged lines</summary><span class="ln">		<span class="k">if</span> !<span class="f">isEntry</span>(line) {</span><span class="ln">			otherLines++</span><span class="ln">			<span class="k">continue</span></span><span class="ln">		}</span><span class="ln">		level, err := <span class="f">entryLevel</span>(line)</span><span class="ln">		<span class="k">if</span> err != <span class="k">nil</span> {</span><span class="ln">			fmt.<span class="f">Fprintf</span>(os.Stderr, <span class="s">&quot;logstat: line %d: %v\n&quot;</span>, lineNumber, err)</span><span class="ln">			broken++</span><span class="ln">			<span class="k">continue</span></span><span class="ln">		}</span><span class="ln">		counts[level]++</span><span class="ln">		entries++</span><span class="ln">	}</span><span class="ln">	<span class="k">if</span> err := scanner.<span class="f">Err</span>(); err != <span class="k">nil</span> {</span><span class="ln">		<span class="k">return</span> fmt.<span class="f">Errorf</span>(<span class="s">&quot;reading %s after line %d: %v&quot;</span>, path, lineNumber, err)</span><span class="ln">	}</span><span class="ln"> </span><span class="ln">	fmt.<span class="f">Printf</span>(<span class="s">&quot;%s: %d entries, %d other lines, %d broken\n\n&quot;</span>, path, entries, otherLines, broken)</span><span class="ln">	<span class="k">for</span> i, name := <span class="k">range</span> levelNames {</span><span class="ln">		fmt.<span class="f">Printf</span>(<span class="s">&quot;%-10s %8d\n&quot;</span>, name, counts[<span class="f">Level</span>(i)])</span><span class="ln">	}</span><span class="ln">	<span class="k">return</span> <span class="k">nil</span></span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="c">// isEntry reports whether a line starts a log entry: &quot;[2026-11-30 09:41:03] ...&quot;. Lines of a stack</span></span><span class="ln"><span class="c">// trace, &quot;[stacktrace]&quot; and the closing &quot;}&quot; belong to the entry above them.</span></span><span class="ln"><span class="k">func</span> <span class="f">isEntry</span>(line <span class="k">string</span>) <span class="k">bool</span> {</span><span class="ln">	<span class="k">return</span> <span class="f">len</span>(line) &gt; <span class="n">22</span> &amp;&amp; line[<span class="n">0</span>] == <span class="s">'['</span> &amp;&amp; line[<span class="n">20</span>] == <span class="s">']'</span> &amp;&amp; line[<span class="n">21</span>] == <span class="s">' '</span></span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="c">// entryLevel reads the level of an entry line: &quot;[2026-11-30 09:41:03] production.ERROR: message&quot;.</span></span><span class="ln"><span class="k">func</span> <span class="f">entryLevel</span>(line <span class="k">string</span>) (Level, <span class="k">error</span>) {</span><span class="ln">	rest := line[<span class="n">22</span>:] <span class="c">// &quot;production.ERROR: message&quot;</span></span><span class="ln">	head, _, found := strings.<span class="f">Cut</span>(rest, <span class="s">&quot;: &quot;</span>)</span><span class="ln">	<span class="k">if</span> !found {</span><span class="ln">		<span class="k">return</span> Debug, fmt.<span class="f">Errorf</span>(<span class="s">&quot;no level in %q&quot;</span>, rest)</span><span class="ln">	}</span><span class="ln">	_, name, found := strings.<span class="f">Cut</span>(head, <span class="s">&quot;.&quot;</span>)</span><span class="ln">	<span class="k">if</span> !found {</span><span class="ln">		<span class="k">return</span> Debug, fmt.<span class="f">Errorf</span>(<span class="s">&quot;no environment before the level in %q&quot;</span>, head)</span><span class="ln">	}</span><span class="ln">	<span class="k">for</span> i, known := <span class="k">range</span> levelNames {</span><span class="ln">		<span class="k">if</span> name == known {</span><span class="ln">			<span class="k">return</span> <span class="f">Level</span>(i), <span class="k">nil</span></span><span class="ln">		}</span><span class="ln">	}</span><span class="ln">	<span class="k">return</span> Debug, fmt.<span class="f">Errorf</span>(<span class="s">&quot;unknown level %q&quot;</span>, name)</span><span class="ln">}</span></details></code></pre>
+</div><div class="output"><span>$ ./logstat laravel.log</span><pre><code>logstat: line 18: no level in &quot;production.INF&quot;
+laravel.log: 10 entries, 9 other lines, 1 broken
+
+DEBUG             0
+INFO              4
+NOTICE            1
+WARNING           1
+ERROR             3
+CRITICAL          1
+ALERT             0
+EMERGENCY         0</code></pre></div><p>The long line is counted as the 10th complete entry, an ERROR. A line over 16 MB still stops the tool with the same clear error, which is the right answer for a file that is no longer a sane log.</p></div></div></section>
+<section id="try-it-on-a-real-log"><h2>Try it on a real log</h2><div class="blocks"><div class="block"><p>Build it once, then run it on a Laravel project’s log:</p><div class="codebox">
+<div class="filehead"><span class="path">terminal</span></div>
+<pre class="code"><code><span class="f">go</span> build
+<span class="f">time</span> ./logstat ~/code/my-laravel-app/storage/logs/laravel.log</code></pre>
+</div><p><code>logstat</code> is the whole tool. To run it on the production server, build for the server’s system from your machine with <code>GOOS=linux GOARCH=amd64 go build</code>, copy the file, and run it there with no Go installed.</p><p>Commit it: <code>go vet ./...</code>, <code>staticcheck ./...</code>, a README with one usage line, and push it as your first repository.</p></div></div></section>
+<section id="php" class="laravel"><h2>The same tool in PHP</h2><p>For comparison. It is shorter, because it skips what the Go version handles.</p><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">logstat.php</span></div>
+<pre class="code"><code>&lt;?php
+
+<span class="v">$path</span> = <span class="v">$argv</span>[<span class="n">1</span>] ?? <span class="f">exit</span>(<span class="s">&quot;usage: logstat.php &lt;path&gt;\n&quot;</span>);
+<span class="v">$counts</span> = [];
+
+<span class="k">foreach</span> (<span class="k">new</span> <span class="f">SplFileObject</span>(<span class="v">$path</span>) <span class="k">as</span> <span class="v">$line</span>) {      <span class="c">// throws if the file is missing: no friendly message, exit code 255</span>
+    <span class="k">if</span> (<span class="f">preg_match</span>(<span class="s">'/^\[[^\]]+\] \w+\.([A-Z]+): /'</span>, <span class="v">$line</span>, <span class="v">$m</span>)) {
+        <span class="v">$counts</span>[<span class="v">$m</span>[<span class="n">1</span>]] = (<span class="v">$counts</span>[<span class="v">$m</span>[<span class="n">1</span>]] ?? <span class="n">0</span>) + <span class="n">1</span>; <span class="c">// any word in capitals is accepted as a level</span>
+    }                                               <span class="c">// a cut-off entry is skipped without a word</span>
+}
+
+<span class="f">ksort</span>(<span class="v">$counts</span>);                                     <span class="c">// alphabetical, not by severity</span>
+<span class="k">foreach</span> (<span class="v">$counts</span> <span class="k">as</span> <span class="v">$level</span> =&gt; <span class="v">$count</span>) {
+    <span class="f">printf</span>(<span class="s">&quot;%-10s %8d\n&quot;</span>, <span class="v">$level</span>, <span class="v">$count</span>);
+}</code></pre>
+</div><p><code>SplFileObject</code> streams line by line too, and has no 64 KB limit. What it does not give you: a usage message on stderr with exit code 2, a clear message instead of an uncaught exception, broken entries reported instead of skipped, and levels in order of severity.</p><p>The real difference shows on the server. The PHP script needs PHP installed there; the Go one is a single file you copy.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>Extend logstat: a --since date, and the busiest hour</small></summary>
+<div class="testbody"><p>Two additions, both using only this week’s Go. Do the first; the second is a stretch.</p><div class="blocks"><div class="block"><h3>Exercise 1: only entries since a date</h3><p>Accept an optional second argument, a date like <code>2026-11-30 12:00</code>. When it is given, count only entries whose timestamp is at or after it. Timestamps in this format sort as text, so you can compare <code>line[1:20]</code> with the argument directly using <code>&gt;=</code>, no date parsing needed. A second argument shorter than 10 characters is a usage error with exit code 2.</p></div><div class="block"><h3>Exercise 2: the busiest hour</h3><p>Count entries per hour, using <code>line[1:14]</code> (<code>2026-11-30 09</code>) as a map key, and print the hour with the most entries after the report. When two hours tie, print the earlier one, so the output never depends on the map’s order.</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>Stream big files with <code>bufio.Scanner</code>, set its line limit with <code>Buffer</code>, and always check <code>scanner.Err()</code>.</li><li>Put the work in a <code>run</code> function that returns an error; only <code>main</code> prints it and calls <code>os.Exit</code>, because <code>os.Exit</code> skips deferred calls.</li><li><code>defer</code> the close on the line right after the open succeeds.</li></ul>
+<button type="button" class="donebtn" data-scene="6" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow is the checkpoint: five broken programs that use everything from this week.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../05-structs-switch/"><small>← Week 1 · Day 5</small>Structs and switch</a>
+<a rel="next" href="../07-checkpoint-1/"><small>Week 1 · Day 7 →</small>Week 1 checkpoint</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":false,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":false,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":false,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":false,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":false,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":false,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":false,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":false,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":false,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":false,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":false,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":false,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":false,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":false,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":false,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":false,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":false,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":false,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":false,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":false,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":false,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":false},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":false},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":false},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":false},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":false},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":false},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":false},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":false},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":false},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":false},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":false},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":false},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":false},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>
