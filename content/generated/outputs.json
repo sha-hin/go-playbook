@@ -445,5 +445,209 @@
   "a2632d50231905ee": {
     "test": "--- FAIL: TestBetween (0.00s)\n    nights_test.go:16: Between(3, 7) = 5, want 4\n    nights_test.go:16: Between(1, 2) = 2, want 1\nFAIL\nexit status 1\nFAIL\tnights\t0.002s",
     "exit": 1
+  },
+  "a3474bc192f4deb9": {
+    "output": "{\"ID\":1042,\"Guest\":\"Astrid\",\"Nights\":3}",
+    "exit": 0
+  },
+  "d49917b9c4d7cdae": {
+    "output": "{\"id\":1042,\"guest_name\":\"Astrid\",\"nights\":3,\"tags\":[]}",
+    "exit": 0
+  },
+  "d670e9b6b8e98171": {
+    "output": "{ID:1042 Guest:Astrid Nights:0}",
+    "exit": 0
+  },
+  "c8b542e78b37cba6": {
+    "output": "decoding the booking: json: cannot unmarshal JSON string into Go int within \"/nights\"\nexit status 1",
+    "exit": 1
+  },
+  "77edf28506fc8a24": {
+    "output": "decoding the booking: json: cannot unmarshal JSON string into Go main.Booking: unknown object member name \"nigths\"\nexit status 1",
+    "exit": 1
+  },
+  "a2a266753e1e62d5": {
+    "output": "{\"nights\": 0} -> set nights to 0\n{} -> nights not given: keep the current value",
+    "exit": 0
+  },
+  "bfee5456d98460fc": {
+    "output": "nights: 0",
+    "exit": 0
+  },
+  "2808e23d4158d70a": {
+    "output": "{\"id\":1042,\"nights\":3}\n{\"id\":1043,\"nights\":7}\n[\n  {\n    \"id\": 1042,\n    \"nights\": 3\n  },\n  {\n    \"id\": 1043,\n    \"nights\": 7\n  }\n]",
+    "exit": 0
+  },
+  "0ea40bcf2d762a26": {
+    "output": "event    string booking.confirmed\nattempt  float64 2\ntags     []interface {} [vip]\nmissing  <nil> <nil>",
+    "exit": 0
+  },
+  "b60ab099b9118e4a": {
+    "output": "booking 1042 paid 388.50 EUR",
+    "exit": 0
+  },
+  "a7d925bbccfc616d": {
+    "output": "[\"evaluation_id\" \"question_id\" \"score\" \"comment\"]  err=<nil>\n[\"9001\" \"q1\" \"5\" \"Clear explanations\"]  err=<nil>\n[\"9001\" \"q2\" \"4\" \"Good pace, but the room was cold\"]  err=<nil>\n[\"9002\" \"q1\" \"3\"]  err=record on line 4: wrong number of fields\n[\"9002\" \"q2\" \"six\" \"Fine\"]  err=<nil>\n[\"9003\" \"q1\" \"2\" \"Too fast.\\nCould not take notes.\"]  err=<nil>\n[\"9003\" \"q2\"]  err=parse error on line 8, column 11: extraneous or missing \" in quoted-field\n[\"9004\" \"q1\" \"4\" \"\"]  err=<nil>",
+    "exit": 0
+  },
+  "450d66a608aa88cd": {
+    "output": "map[comment:3 evaluation_id:0 question_id:1 score:2]",
+    "exit": 0
+  },
+  "f37f44c73bf43b9e": {
+    "output": "the header has no \"evaluation_id\" column; it has [\"\\ufeffevaluation_id\" \"question_id\" \"score\" \"comment\"]\nexit status 1",
+    "exit": 1
+  },
+  "a329947290498480": {
+    "output": "skipped: record on line 4: wrong number of fields\nskipped: parse error on line 8, column 11: extraneous or missing \" in quoted-field\n6 good records, 2 bad",
+    "exit": 0
+  },
+  "80de585ed2e5bd41": {
+    "output": "skipped: record on line 4: wrong number of fields\nskipped: line 5: score must be a whole number from 1 to 5, got \"six\"\nskipped: parse error on line 8, column 11: extraneous or missing \" in quoted-field\n4 scores, average 3.75",
+    "exit": 0
+  },
+  "b1bf410fdb5120df": {
+    "output": "evaluation_id,average,note\n9001,4.50,\"Good pace, but the room was cold\"\n9003,2.00,\"Said \"\"too fast\"\"\"",
+    "exit": 0
+  },
+  "d7a6fd85025676a8": {
+    "output": "2026/12/03 18:36:27 INFO import started file=responses.csv\n2026/12/03 18:36:27 WARN row skipped line=5 reason=\"score is not a number\"\n2026/12/03 18:36:27 INFO import finished rows=4 skipped=3",
+    "exit": 0
+  },
+  "dba1921bc780074a": {
+    "lint": {
+      "vet": "main.go:6:2: call to slog.Warn missing a final value",
+      "staticcheck": ""
+    },
+    "output": "2026/12/03 18:36:27 WARN row skipped line=5 !BADKEY=reason",
+    "exit": 0
+  },
+  "e89076f4be05ae1e": {
+    "output": "time=2026-12-03T18:36:28.356+02:00 level=INFO msg=\"import started\" file=responses.csv\ntime=2026-12-03T18:36:28.356+02:00 level=WARN msg=\"row skipped\" line=5 reason=\"score is not a number\"",
+    "exit": 0
+  },
+  "d8fdfdfcb42c55c7": {
+    "output": "{\"time\":\"2026-12-03T18:36:29.042983792+02:00\",\"level\":\"ERROR\",\"msg\":\"import failed\",\"file\":\"responses.csv\",\"attempts\":3,\"err\":\"connection refused\"}",
+    "exit": 0
+  },
+  "acdaf99f6b3fa71c": {
+    "output": "time=2026-12-03T18:36:29.770+02:00 level=DEBUG msg=\"reading row\" line=2\ntime=2026-12-03T18:36:29.770+02:00 level=INFO msg=\"import finished\" rows=4",
+    "exit": 0
+  },
+  "b6c82e10fb3a31fe": {
+    "output": "time=2026-12-03T18:36:30.388+02:00 level=INFO msg=\"import started\" run=nightly file=responses-a.csv\ntime=2026-12-03T18:36:30.389+02:00 level=WARN msg=\"row skipped\" run=nightly file=responses-a.csv line=5\ntime=2026-12-03T18:36:30.389+02:00 level=INFO msg=\"import finished\" run=nightly file=responses-a.csv rows=4\ntime=2026-12-03T18:36:30.389+02:00 level=INFO msg=\"import started\" run=nightly file=responses-b.csv\ntime=2026-12-03T18:36:30.389+02:00 level=WARN msg=\"row skipped\" run=nightly file=responses-b.csv line=5\ntime=2026-12-03T18:36:30.389+02:00 level=INFO msg=\"import finished\" run=nightly file=responses-b.csv rows=4",
+    "exit": 0
+  },
+  "8a26d5b2fe6b2abb": {
+    "output": "7 4.5 Clara\nerror: max of an empty slice",
+    "exit": 0
+  },
+  "eeeff751b68dd620": {
+    "compiler": "# hello\n./main.go:24:16: Booking does not satisfy cmp.Ordered (Booking missing in ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr | ~float32 | ~float64 | ~string)"
+  },
+  "e494c0eb7bba3713": {
+    "output": "map[ERROR:1 INFO:2]\nmap[4:1 5:3]\nmap[{q1 5}:2 {q2 4}:1]",
+    "exit": 0
+  },
+  "6d483de305186fbf": {
+    "output": "12\n8.4\n43350",
+    "exit": 0
+  },
+  "5c1338d9fee5195c": {
+    "output": "page 1 of 3: [{1042 Astrid} {1043 Bjorn}]\nAstrid",
+    "exit": 0
+  },
+  "319be1334d2dc938": {
+    "output": "[3 1 2]\n[INFO ERROR]\nfalse 0",
+    "exit": 0
+  },
+  "13a421ab0a0d9b01": {
+    "output": "[15540 11880]\n[10360 7920]",
+    "exit": 0
+  },
+  "d507b49392b3a0f5": {
+    "output": "[14450 11400]",
+    "exit": 0
+  },
+  "184349f1d2f757a0": {
+    "output": "1042 1043 1044\n9000 1045",
+    "exit": 0
+  },
+  "1acca25d9448b67c": {
+    "output": "welcome, Astrid\nwelcome, Bjorn\nwelcome, Clara",
+    "exit": 0
+  },
+  "de5c63897c9aef35": {
+    "output": "7 Astrid\n7 Dagny\n3 Bjorn\n2 Clara",
+    "exit": 0
+  },
+  "ef9edbb43d2b63db": {
+    "output": "Bjorn is at 2\nany long stay: true\nlongest: Astrid\ntrue",
+    "exit": 0
+  },
+  "a8ad9d5569c76701": {
+    "output": "ERROR    2\nINFO     4\nWARNING  1",
+    "exit": 0
+  },
+  "c4b36ced18381c60": {
+    "output": "main.Page[main.BookingSummary]\n{Items:[{ID:1042 Label:Astrid, 3 nights} {ID:1043 Label:Bjorn, 7 nights}] Total:12}",
+    "exit": 0
+  },
+  "6d731dc9a3e2c15f": {},
+  "69b649ac9b479e6b": {},
+  "85da18a365e70dc4": {
+    "test": "=== RUN   TestConvert\n--- PASS: TestConvert (0.00s)\n=== RUN   TestConvertRejectsAHeaderWithoutScore\n--- PASS: TestConvertRejectsAHeaderWithoutScore (0.00s)\nPASS\nok  \tgithub.com/you/csv2json\t0.003s",
+    "exit": 0
+  },
+  "2c605abafe1459c5": {
+    "output": "line,reason\n5,\"score \"\"five\"\" is not a number\"\n6,score 9 is outside 1 to 5\n9,wrong number of fields\n{\"evaluation_id\":1001,\"school\":\"Alexandria STEM\",\"question\":\"Q1\",\"score\":5,\"comment\":\"clear explanations\",\"words\":2}\n{\"evaluation_id\":1001,\"school\":\"Alexandria STEM\",\"question\":\"Q2\",\"score\":4,\"comment\":null,\"words\":0}\n{\"evaluation_id\":1002,\"school\":\"Cairo Language School\",\"question\":\"Q1\",\"score\":3,\"comment\":\"too fast\",\"words\":2}\n{\"evaluation_id\":1003,\"school\":\"Giza Primary\",\"question\":\"Q2\",\"score\":2,\"comment\":\"needs more examples and a slower pace\",\"words\":7}\n{\"evaluation_id\":1005,\"school\":\"Aswan Secondary\",\"question\":\"Q1\",\"score\":4,\"comment\":\"شرح واضح جدا شكرا\",\"words\":4}\ntime=2026-12-03T18:40:51.007+02:00 level=INFO msg=converted rows=8 written=5 rejected=3\ntime=2026-12-03T18:40:51.007+02:00 level=ERROR msg=\"too many rejected rows: check the export before using the output\" max_percent=5",
+    "exit": 1
+  },
+  "b8a7649f32910abc": {
+    "output": "{\"evaluation_id\":1001,\"school\":\"Alexandria STEM\",\"question\":\"Q1\",\"score\":5,\"comment\":\"clear explanations\",\"words\":2}\n{\"evaluation_id\":1001,\"school\":\"Alexandria STEM\",\"question\":\"Q2\",\"score\":4,\"comment\":null,\"words\":0}\n{\"evaluation_id\":1002,\"school\":\"Cairo Language School\",\"question\":\"Q1\",\"score\":3,\"comment\":\"too fast\",\"words\":2}\n{\"evaluation_id\":1003,\"school\":\"Giza Primary\",\"question\":\"Q2\",\"score\":2,\"comment\":\"needs more examples and a slower pace\",\"words\":7}\n{\"evaluation_id\":1005,\"school\":\"Aswan Secondary\",\"question\":\"Q1\",\"score\":4,\"comment\":\"شرح واضح جدا شكرا\",\"words\":4}\ntime=2026-12-03T18:40:51.519+02:00 level=INFO msg=converted rows=8 written=5 rejected=3",
+    "exit": 0
+  },
+  "46d702b3d007101c": {
+    "output": "time=2026-12-03T18:40:51.979+02:00 level=ERROR msg=\"conversion failed\" err=\"open missing.csv: no such file or directory\"",
+    "exit": 1
+  },
+  "f5ebaee6cb066ec4": {
+    "output": "{\"question\":\"q1\"}",
+    "exit": 0
+  },
+  "0a206e530588c219": {
+    "output": "{\"question\":\"q1\",\"score\":5}",
+    "exit": 0
+  },
+  "9029507481c0c5bb": {
+    "output": "",
+    "exit": 0
+  },
+  "2c0328424abe5575": {
+    "output": "evaluation_id,average\n9001,4.50",
+    "exit": 0
+  },
+  "781fefea98bc9634": {
+    "output": "booking 1042: 0 nights",
+    "exit": 0
+  },
+  "d5b386c834ba892c": {
+    "output": "booking 1042: 3 nights",
+    "exit": 0
+  },
+  "3fb1d0c15a36e469": {
+    "compiler": "# hello\n./main.go:8:3: invalid operation: operator + not defined on total (variable of type T constrained by any)"
+  },
+  "a6db305b76c91fd6": {
+    "output": "12",
+    "exit": 0
+  },
+  "6b92ad88cd7f8fa9": {
+    "output": "passing:   [5]\nexcellent: [5]",
+    "exit": 0
+  },
+  "9e522b941f30bfeb": {
+    "output": "passing:   [5 4 3]\nexcellent: [5]",
+    "exit": 0
   }
 }

@@ -16,4 +16,11 @@ export default {
   12: ['Tests are `Test…` functions in `_test.go` files next to the code; `go test ./...` runs them all.', 'Write table tests with `t.Run`, and test the failure paths as carefully as the happy one.', 'Messages say what was called, what it returned, and what was wanted.'],
   13: ['`main` reads flags and picks exit codes (2 for wrong use, 1 for failed work); everything else lives in functions that take an `io.Reader` and an `io.Writer`.', 'Every line a real log broke your parser with becomes a test case.'],
   14: ['A test you have never seen fail proves nothing: break the code once and watch it fail.'],
+  15: ['Decode into a struct with tags, not into `any`; only exported fields are encoded or decoded.', 'A pointer field tells “missing” from “zero”; `RejectUnknownMembers(true)` turns a typo into an error.', 'New code uses `encoding/json/v2`; in old code, know that v1 matches names in any case and writes nil slices as `null`.'],
+  16: ['Read CSV one record at a time, check the header by name, and strip the BOM from its first column.', 'A `*csv.ParseError` is a bad row to report and skip; any other error stops the loop.', 'Every buffered writer needs `Flush` and an `Error` check.'],
+  17: ['A log message is fixed text; everything that changes is a key-value field.', 'Logs go to stderr, data to stdout; pass a `*slog.Logger` with `With` fields instead of a global.', 'Run `go vet` to catch a missing key or value.'],
+  18: ['Reach for a type parameter only when the code does not care what the type is; otherwise use an interface.', 'The constraint is what the function may do with `T`: `comparable` for `==`, `cmp.Ordered` for `<`, your own union with `~` for arithmetic.'],
+  19: ['A closure shares the variables it uses; give each closure its own value by making it in a function that takes the value as a parameter.', 'Sort with `slices.SortFunc` and `cmp.Compare`, and always end with a tie-breaker.', 'Get sorted map keys with `slices.Sorted(maps.Keys(m))`.'],
+  20: ['A file you write is closed with its error checked; a file you read can be closed with `defer`.', 'Measure before you rewrite: the speed-up has to pay for a second language in the stack.'],
+  21: ['Data bugs do not crash: compare exact output in tests, flush every writer, and match JSON names exactly.'],
 };

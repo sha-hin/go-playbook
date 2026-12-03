@@ -29,6 +29,11 @@ for (const name of readdirSync(DIR).filter(f => f.endsWith('.mjs')).sort()) {
     if (out === b.code.replace(/\n$/, '')) continue;
     if (!src.includes(b.code) && src.includes(out)) continue;
     if (src.includes(b.code)) { src = src.split(b.code).join(out); changed++; continue; }
+    // Go code with backticks (struct tags, raw strings) is written with ´ inside String.raw and turned
+    // into backticks by the lesson's go`…` helper; match it in that form.
+    const tick = t => t.replaceAll('`', '´');
+    if (src.includes(tick(out))) continue;
+    if (src.includes(tick(b.code))) { src = src.split(tick(b.code)).join(tick(out)); changed++; continue; }
     problems.push(`${name}: a block's code is not written verbatim in the file; format it by hand:\n${b.code.slice(0, 120)}…`);
   }
   writeFileSync(file, src);

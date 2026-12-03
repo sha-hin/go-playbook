@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Closures and the slices package: Go for PHP developers, week 3 day 5 | Go Playbook</title>
+<meta name="description" content="Week 3, Day 5 of Go for PHP developers: functions as values, function literals and closures, loop variables, sorting with slices.SortFunc and cmp.Compare, searching with slices, sorted map keys with maps.Keys, and generic methods in Go 1.27.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/19-closures-slices/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Closures and the slices package: Go for PHP developers, week 3 day 5 | Go Playbook">
+<meta property="og:description" content="Week 3, Day 5 of Go for PHP developers: functions as values, function literals and closures, loop variables, sorting with slices.SortFunc and cmp.Compare, searching with slices, sorted map keys with maps.Keys, and generic methods in Go 1.27.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/19-closures-slices/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Closures and the slices package: Go for PHP developers, week 3 day 5 | Go Playbook">
+<meta name="twitter:description" content="Week 3, Day 5 of Go for PHP developers: functions as values, function literals and closures, loop variables, sorting with slices.SortFunc and cmp.Compare, searching with slices, sorted map keys with maps.Keys, and generic methods in Go 1.27.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 3, Day 5: Closures and the slices package","description":"Week 3, Day 5 of Go for PHP developers: functions as values, function literals and closures, loop variables, sorting with slices.SortFunc and cmp.Compare, searching with slices, sorted map keys with maps.Keys, and generic methods in Go 1.27.","url":"https://sha-hin.github.io/go-playbook/19-closures-slices/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/19-closures-slices/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["closures","func values","slices.SortFunc","maps.Keys","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 3, Day 5: Closures and the slices package","item":"https://sha-hin.github.io/go-playbook/19-closures-slices/"}]}]}</script>
+</head>
+<body data-page="19-closures-slices" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 3 · Real data and speed › Day 5 · lesson 19 of 42 · 20 min reading + 60 min practice</p>
+<h1>Closures and the slices package</h1>
+<p class="subtitle">Functions as values, what a closure captures, and sorting and searching with slices and maps.</p>
+<p class="tags"><span class="ptag">closures</span><span class="ptag">func values</span><span class="ptag">slices.SortFunc</span><span class="ptag">maps.Keys</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#functions-as-values">Functions as values</a></li><li><a href="#the-slices-and-maps-packages">The slices and maps packages</a></li><li><a href="#generic-methods">Generic methods</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>In Go a function is a value like any other: it has a type, it can be stored in a variable, passed to another function and returned from one. A function written inside another can use that function’s variables, which makes it a <b>closure</b>.</p><p>Today: function values, closures, and the standard library packages that take functions as arguments: <code>slices</code> for sorting and searching, <code>maps</code> for keys. Then the generic method that <a href="../18-generics/">the generics lesson</a> promised.</p></section>
+<section id="functions-as-values"><h2>Functions as values</h2><div class="blocks"><div class="block"><h3>1. A function type</h3><p><code>func(int) int</code> is the type of a function that takes an <code>int</code> and returns an <code>int</code>. Any function with that signature can be passed where it is expected.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">weekendRate</span>(cents <span class="k">int</span>) <span class="k">int</span> {
+	<span class="k">return</span> cents * <span class="n">120</span> / <span class="n">100</span>
+}
+
+<span class="k">func</span> <span class="f">lowSeason</span>(cents <span class="k">int</span>) <span class="k">int</span> {
+	<span class="k">return</span> cents * <span class="n">80</span> / <span class="n">100</span>
+}
+
+<span class="k">func</span> <span class="f">applyAll</span>(cents []<span class="k">int</span>, rule <span class="k">func</span>(<span class="k">int</span>) <span class="k">int</span>) []<span class="k">int</span> {
+	result := <span class="f">make</span>([]<span class="k">int</span>, <span class="n">0</span>, <span class="f">len</span>(cents))
+	<span class="k">for</span> _, c := <span class="k">range</span> cents {
+		result = <span class="f">append</span>(result, <span class="f">rule</span>(c))
+	}
+	<span class="k">return</span> result
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	nightly := []<span class="k">int</span>{<span class="n">12950</span>, <span class="n">9900</span>}
+
+	fmt.<span class="f">Println</span>(<span class="f">applyAll</span>(nightly, weekendRate))
+	fmt.<span class="f">Println</span>(<span class="f">applyAll</span>(nightly, lowSeason))
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>[15540 11880]
+[10360 7920]</code></pre></div><p><code>weekendRate</code> without parentheses is the function itself, not a call. It is PHP’s first-class callable <code>weekendRate(...)</code>, with the signature checked at compile time.</p></div><div class="block"><h3>2. A function literal</h3><p>A function without a name can be written right where it is needed. You met one in the <code>t.Run</code> of <a href="../12-tests/">the tests lesson</a>.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">applyAll</span>(cents []<span class="k">int</span>, rule <span class="k">func</span>(<span class="k">int</span>) <span class="k">int</span>) []<span class="k">int</span> {
+	result := <span class="f">make</span>([]<span class="k">int</span>, <span class="n">0</span>, <span class="f">len</span>(cents))
+	<span class="k">for</span> _, c := <span class="k">range</span> cents {
+		result = <span class="f">append</span>(result, <span class="f">rule</span>(c))
+	}
+	<span class="k">return</span> result
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	nightly := []<span class="k">int</span>{<span class="n">12950</span>, <span class="n">9900</span>}
+
+	withFee := <span class="f">applyAll</span>(nightly, <span class="k">func</span>(cents <span class="k">int</span>) <span class="k">int</span> {
+		<span class="k">return</span> cents + <span class="n">1500</span>
+	})
+	fmt.<span class="f">Println</span>(withFee)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>[14450 11400]</code></pre></div><p>It is PHP’s anonymous function, <code>function (int $cents): int { … }</code>, and like PHP’s arrow functions it can use the variables around it, as the next section shows.</p></div><div class="block"><h3>3. A closure keeps its variables</h3><p>A function literal can use variables of the function it is written in, and it keeps them for as long as it lives, even after that function has returned.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="c">// newIDGenerator returns a function that gives the next booking ID each time it is called.</span>
+<span class="k">func</span> <span class="f">newIDGenerator</span>(start <span class="k">int</span>) <span class="k">func</span>() <span class="k">int</span> {
+	next := start
+	<span class="k">return</span> <span class="k">func</span>() <span class="k">int</span> {
+		id := next
+		next++
+		<span class="k">return</span> id
+	}
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	nextID := <span class="f">newIDGenerator</span>(<span class="n">1042</span>)
+	fmt.<span class="f">Println</span>(<span class="f">nextID</span>(), <span class="f">nextID</span>(), <span class="f">nextID</span>())
+
+	other := <span class="f">newIDGenerator</span>(<span class="n">9000</span>)
+	fmt.<span class="f">Println</span>(<span class="f">other</span>(), <span class="f">nextID</span>())
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>1042 1043 1044
+9000 1045</code></pre></div><p>Each call of <code>newIDGenerator</code> creates a new <code>next</code>, and the returned function holds on to it. The two generators do not share anything. PHP needs <code>use (&amp;$next)</code> to get the same effect; in Go every variable a closure uses is shared with it, never copied.</p></div><div class="block"><h3>4. Each loop round has its own variable</h3><p>Closures made in a loop capture that round’s loop variable, so each one sees its own value:</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="k">var</span> printers []<span class="k">func</span>()
+	<span class="k">for</span> _, guest := <span class="k">range</span> []<span class="k">string</span>{<span class="s">&quot;Astrid&quot;</span>, <span class="s">&quot;Bjorn&quot;</span>, <span class="s">&quot;Clara&quot;</span>} {
+		printers = <span class="f">append</span>(printers, <span class="k">func</span>() {
+			fmt.<span class="f">Println</span>(<span class="s">&quot;welcome,&quot;</span>, guest)
+		})
+	}
+
+	<span class="k">for</span> _, p := <span class="k">range</span> printers {
+		<span class="f">p</span>()
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>welcome, Astrid
+welcome, Bjorn
+welcome, Clara</code></pre></div><p>This is true since Go 1.22. Before it, all three closures shared one <code>guest</code> and printed <code>Clara</code> three times, the most famous Go bug. You will still see old code that works around it with <code>guest := guest</code> inside the loop; that line is no longer needed.</p></div></div></section>
+<section id="the-slices-and-maps-packages"><h2>The slices and maps packages</h2><div class="blocks"><div class="block"><h3>5. Sorting by a field</h3><p><code>slices.SortFunc(s, compare)</code> sorts a slice in place, using a function that compares two elements: negative when <code>a</code> comes first, positive when <code>b</code> does, 0 when they are equal. <code>cmp.Compare</code> returns exactly that for two ordered values.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;cmp&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;slices&quot;</span>
+)
+
+<span class="k">type</span> <span class="t">Booking</span> <span class="k">struct</span> {
+	Guest  <span class="k">string</span>
+	Nights <span class="k">int</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	bookings := []<span class="t">Booking</span>{{<span class="s">&quot;Clara&quot;</span>, <span class="n">2</span>}, {<span class="s">&quot;Astrid&quot;</span>, <span class="n">7</span>}, {<span class="s">&quot;Bjorn&quot;</span>, <span class="n">3</span>}, {<span class="s">&quot;Dagny&quot;</span>, <span class="n">7</span>}}
+
+	slices.<span class="f">SortFunc</span>(bookings, <span class="k">func</span>(a, b <span class="t">Booking</span>) <span class="k">int</span> {
+		<span class="k">if</span> c := cmp.<span class="f">Compare</span>(b.Nights, a.Nights); c != <span class="n">0</span> {
+			<span class="k">return</span> c
+		}
+		<span class="k">return</span> cmp.<span class="f">Compare</span>(a.Guest, b.Guest)
+	})
+
+	<span class="k">for</span> _, b := <span class="k">range</span> bookings {
+		fmt.<span class="f">Println</span>(b.Nights, b.Guest)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>7 Astrid
+7 Dagny
+3 Bjorn
+2 Clara</code></pre></div><p>Comparing <code>b</code> with <code>a</code> (not <code>a</code> with <code>b</code>) sorts the nights from the most. Astrid and Dagny tie on 7, so the second comparison sorts them by name. Always end with a tie-breaker that cannot tie: without one, equal elements may come out in any order.</p><p>It is PHP’s <code>usort</code> with the spaceship operator <code>&lt;=&gt;</code>; <code>cmp.Compare</code> is the spaceship.</p></div><div class="block"><h3>6. Searching</h3><p>The <code>slices</code> package has a function for most loops you would write by hand. The ones ending in <code>Func</code> take a function that tests or compares elements.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;cmp&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;slices&quot;</span>
+)
+
+<span class="k">type</span> <span class="t">Booking</span> <span class="k">struct</span> {
+	Guest  <span class="k">string</span>
+	Nights <span class="k">int</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	bookings := []<span class="t">Booking</span>{{<span class="s">&quot;Clara&quot;</span>, <span class="n">2</span>}, {<span class="s">&quot;Astrid&quot;</span>, <span class="n">7</span>}, {<span class="s">&quot;Bjorn&quot;</span>, <span class="n">3</span>}}
+
+	i := slices.<span class="f">IndexFunc</span>(bookings, <span class="k">func</span>(b <span class="t">Booking</span>) <span class="k">bool</span> { <span class="k">return</span> b.Guest == <span class="s">&quot;Bjorn&quot;</span> })
+	fmt.<span class="f">Println</span>(<span class="s">&quot;Bjorn is at&quot;</span>, i)
+
+	longStay := slices.<span class="f">ContainsFunc</span>(bookings, <span class="k">func</span>(b <span class="t">Booking</span>) <span class="k">bool</span> { <span class="k">return</span> b.Nights &gt;= <span class="n">7</span> })
+	fmt.<span class="f">Println</span>(<span class="s">&quot;any long stay:&quot;</span>, longStay)
+
+	longest := slices.<span class="f">MaxFunc</span>(bookings, <span class="k">func</span>(a, b <span class="t">Booking</span>) <span class="k">int</span> { <span class="k">return</span> cmp.<span class="f">Compare</span>(a.Nights, b.Nights) })
+	fmt.<span class="f">Println</span>(<span class="s">&quot;longest:&quot;</span>, longest.Guest)
+
+	fmt.<span class="f">Println</span>(slices.<span class="f">Contains</span>([]<span class="k">string</span>{<span class="s">&quot;INFO&quot;</span>, <span class="s">&quot;ERROR&quot;</span>}, <span class="s">&quot;ERROR&quot;</span>))
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>Bjorn is at 2
+any long stay: true
+longest: Astrid
+true</code></pre></div><p><code>IndexFunc</code> returns -1 when nothing matches. <code>MaxFunc</code> is the longest booking that <a href="../18-generics/">the generics lesson</a> could not get from <code>Max</code>, and like <code>slices.Max</code> it panics on an empty slice: check <code>len</code> first with outside data.</p><p>A short function literal can sit on one line. Keep it to one line only when the body is one short expression, as here.</p></div><div class="block"><h3>7. Sorted map keys</h3><p><a href="../04-slices-maps/">The slices and maps lesson</a> collected map keys in a loop to sort them. <code>maps.Keys</code> and <code>slices.Sorted</code> do it in one line.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;maps&quot;</span>
+	<span class="s">&quot;slices&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	counts := <span class="k">map</span>[<span class="k">string</span>]<span class="k">int</span>{<span class="s">&quot;WARNING&quot;</span>: <span class="n">1</span>, <span class="s">&quot;ERROR&quot;</span>: <span class="n">2</span>, <span class="s">&quot;INFO&quot;</span>: <span class="n">4</span>}
+
+	<span class="k">for</span> _, level := <span class="k">range</span> slices.<span class="f">Sorted</span>(maps.<span class="f">Keys</span>(counts)) {
+		fmt.<span class="f">Printf</span>(<span class="s">&quot;%-8s %d\n&quot;</span>, level, counts[level])
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>ERROR    2
+INFO     4
+WARNING  1</code></pre></div><p><code>maps.Keys</code> does not return a slice: it returns an <b>iterator</b>, a function that hands out the keys one at a time and can be used with <code>range</code>. <code>slices.Sorted</code> takes an iterator, collects it into a slice and sorts it. <code>slices.Collect</code> collects without sorting.</p><p>Iterators are how Go’s standard library offers sequences without building a slice first. You will use them through these functions far more often than you write one.</p></div></div></section>
+<section id="generic-methods"><h2>Generic methods</h2><div class="blocks"><div class="block"><h3>8. A method with its own type parameter</h3><p>Since Go 1.27 a method can have type parameters of its own, after its name. <code>Map</code> turns a <code>Page[T]</code> into a <code>Page[U]</code> by calling a function on every item, so a page of bookings becomes a page of API responses with the same numbers.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">&quot;fmt&quot;</span>
+
+<span class="k">type</span> <span class="t">Page</span>[T <span class="k">any</span>] <span class="k">struct</span> {
+	Items []<span class="t">T</span>
+	Total <span class="k">int</span>
+}
+
+<span class="c">// Map returns a page with the same numbers, whose items are f applied to each item.</span>
+<span class="k">func</span> (p <span class="t">Page</span>[T]) <span class="t">Map</span>[U <span class="k">any</span>](f <span class="k">func</span>(T) <span class="t">U</span>) <span class="t">Page</span>[U] {
+	items := <span class="f">make</span>([]<span class="t">U</span>, <span class="n">0</span>, <span class="f">len</span>(p.Items))
+	<span class="k">for</span> _, item := <span class="k">range</span> p.Items {
+		items = <span class="f">append</span>(items, <span class="f">f</span>(item))
+	}
+	<span class="k">return</span> Page[U]{Items: items, Total: p.Total}
+}
+
+<span class="k">type</span> <span class="t">Booking</span> <span class="k">struct</span> {
+	ID     <span class="k">int</span>
+	Guest  <span class="k">string</span>
+	Nights <span class="k">int</span>
+}
+
+<span class="k">type</span> <span class="t">BookingSummary</span> <span class="k">struct</span> {
+	ID    <span class="k">int</span>
+	Label <span class="k">string</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	page := Page[Booking]{Items: []<span class="t">Booking</span>{{<span class="n">1042</span>, <span class="s">&quot;Astrid&quot;</span>, <span class="n">3</span>}, {<span class="n">1043</span>, <span class="s">&quot;Bjorn&quot;</span>, <span class="n">7</span>}}, Total: <span class="n">12</span>}
+
+	summaries := page.<span class="f">Map</span>(<span class="k">func</span>(b <span class="t">Booking</span>) <span class="t">BookingSummary</span> {
+		<span class="k">return</span> <span class="t">BookingSummary</span>{ID: b.ID, Label: fmt.<span class="f">Sprintf</span>(<span class="s">&quot;%s, %d nights&quot;</span>, b.Guest, b.Nights)}
+	})
+
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;%T\n%+v\n&quot;</span>, summaries, summaries)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>main.Page[main.BookingSummary]
+{Items:[{ID:1042 Label:Astrid, 3 nights} {ID:1043 Label:Bjorn, 7 nights}] Total:12}</code></pre></div><p>Go infers <code>U</code> from the function passed in: it returns a <code>BookingSummary</code>, so the result is a <code>Page[BookingSummary]</code>. Before Go 1.27 this had to be a plain function, <code>MapPage(page, f)</code>, because methods could not add type parameters. It is Laravel’s <code>$paginator-&gt;through(fn ($b) =&gt; …)</code>, with the result type known.</p><p>The Go team’s post <a href="https://go.dev/blog/generic-methods">Generic Methods</a> explains the one limit: an interface cannot declare a generic method, so a generic method never counts when a type is checked against an interface.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">BookingReport.php</span></div>
+<pre class="code"><code>&lt;?php
+<span class="f">usort</span>(<span class="v">$bookings</span>, <span class="k">fn</span> (<span class="v">$a</span>, <span class="v">$b</span>) =&gt; [<span class="v">$b</span>-&gt;nights, <span class="v">$a</span>-&gt;guest] &lt;=&gt; [<span class="v">$a</span>-&gt;nights, <span class="v">$b</span>-&gt;guest]);
+
+<span class="v">$longest</span> = <span class="f">collect</span>(<span class="v">$bookings</span>)-&gt;<span class="f">sortByDesc</span>(<span class="s">'nights'</span>)-&gt;<span class="f">first</span>();
+<span class="v">$hasLongStay</span> = <span class="f">collect</span>(<span class="v">$bookings</span>)-&gt;<span class="f">contains</span>(<span class="k">fn</span> (<span class="v">$b</span>) =&gt; <span class="v">$b</span>-&gt;nights &gt;= <span class="n">7</span>);
+
+<span class="v">$next</span> = <span class="n">1042</span>;
+<span class="v">$nextId</span> = <span class="k">function</span> () <span class="k">use</span> (&amp;<span class="v">$next</span>) { <span class="k">return</span> <span class="v">$next</span>++; };</code></pre>
+</div><p>Laravel collections and Go’s <code>slices</code> package cover the same ground. Collections chain lazily on any array; <code>slices</code> functions are plain calls on a typed slice, and each returns a typed result. There is no <code>-&gt;map()-&gt;filter()-&gt;values()</code> chain in Go: you write the loop, or one call per step.</p><p>PHP closures copy the variables they <code>use</code> unless you add <code>&amp;</code>. Go closures always share them, which is what made the old loop bug possible, and what makes the ID generator work.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>A Tour of Go: function values and closures, one sort</small></summary>
+<div class="testbody"><p>In A Tour of Go, do <a href="https://go.dev/tour/moretypes/24">Function values</a>, <a href="https://go.dev/tour/moretypes/25">Function closures</a> and <a href="https://go.dev/tour/moretypes/26">Exercise: Fibonacci closure</a>.</p><div class="blocks"><div class="block"><h3>Exercise: a survey ranking</h3><p>Given <code>type Result struct { Question string; Average float64; Answers int }</code> and five results, sort them by average from the highest, then by number of answers from the highest, then by question. Then print the question with the most answers using <code>slices.MaxFunc</code>, and whether any average is below 2.5 using <code>slices.ContainsFunc</code>.</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>A closure shares the variables it uses; give each closure its own value by making it in a function that takes the value as a parameter.</li><li>Sort with <code>slices.SortFunc</code> and <code>cmp.Compare</code>, and always end with a tie-breaker.</li><li>Get sorted map keys with <code>slices.Sorted(maps.Keys(m))</code>.</li></ul>
+<button type="button" class="donebtn" data-scene="19" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow is the build day: csv2json, 100K survey rows turned into JSON Lines, with every bad row reported, benchmarked against PHP.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../18-generics/"><small>← Week 3 · Day 4</small>Generics</a>
+<a rel="next" href="../20-csv2json/"><small>Week 3 · Day 6 →</small>Build csv2json</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":false,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":false,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":false,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":false,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":false,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":false,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":false,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>

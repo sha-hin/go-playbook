@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Streaming CSV: Go for PHP developers, week 3 day 2 | Go Playbook</title>
+<meta name="description" content="Week 3, Day 2 of Go for PHP developers: stream a large CSV with encoding/csv one record at a time, check the header, report rows with the wrong number of fields or bad values with their line numbers, handle the Excel BOM, and write CSV safely.">
+<link rel="canonical" href="https://sha-hin.github.io/go-playbook/16-csv/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Mohamed Shahin">
+<meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1218" media="(prefers-color-scheme: dark)">
+<meta property="og:site_name" content="Go Playbook">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Streaming CSV: Go for PHP developers, week 3 day 2 | Go Playbook">
+<meta property="og:description" content="Week 3, Day 2 of Go for PHP developers: stream a large CSV with encoding/csv one record at a time, check the header, report rows with the wrong number of fields or bad values with their line numbers, handle the Excel BOM, and write CSV safely.">
+<meta property="og:url" content="https://sha-hin.github.io/go-playbook/16-csv/">
+<meta property="og:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Go Playbook: Go for Laravel developers in 6 weeks">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Streaming CSV: Go for PHP developers, week 3 day 2 | Go Playbook">
+<meta name="twitter:description" content="Week 3, Day 2 of Go for PHP developers: stream a large CSV with encoding/csv one record at a time, check the header, report rows with the wrong number of fields or bad values with their line numbers, handle the Excel BOM, and write CSV safely.">
+<meta name="twitter:image" content="https://sha-hin.github.io/go-playbook/assets/og.png">
+<link rel="icon" href="../assets/favicon.svg?v=5e15b7c808" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/style.css?v=b73b11d2dd">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="37b7903a-c779-475f-b20f-18fe98cd4d70" data-domains="sha-hin.github.io"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Week 3, Day 2: Streaming CSV","description":"Week 3, Day 2 of Go for PHP developers: stream a large CSV with encoding/csv one record at a time, check the header, report rows with the wrong number of fields or bad values with their line numbers, handle the Excel BOM, and write CSV safely.","url":"https://sha-hin.github.io/go-playbook/16-csv/","mainEntityOfPage":"https://sha-hin.github.io/go-playbook/16-csv/","image":"https://sha-hin.github.io/go-playbook/assets/og.png","inLanguage":"en","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"publisher":{"@type":"Person","name":"Mohamed Shahin","url":"https://sha-hin.github.io"},"isPartOf":{"@id":"https://sha-hin.github.io/go-playbook/#website"},"about":["encoding/csv","io.Reader","bufio","error reports","Go","PHP"],"proficiencyLevel":"Beginner"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Go Playbook","item":"https://sha-hin.github.io/go-playbook/"},{"@type":"ListItem","position":2,"name":"Week 3, Day 2: Streaming CSV","item":"https://sha-hin.github.io/go-playbook/16-csv/"}]}]}</script>
+</head>
+<body data-page="16-csv" data-prefix="../">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#8a94a3"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#d1453b"/></marker>
+</defs></svg>
+<div class="wrap">
+<div class="topbar">
+<a class="brand" href="../">Go Playbook</a>
+<div class="tools">
+<button type="button" class="searchbtn" aria-label="Search lessons and concepts (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Search</span><span class="keys" aria-hidden="true"><kbd class="k-mod">Ctrl</kbd><kbd>K</kbd></span></button>
+<button type="button" class="iconbtn theme-toggle" aria-label="Switch to dark mode"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div>
+</div>
+<main>
+<article class="chapter"><header class="chead">
+<p class="crumbs"><a href="../">Course</a> › Week 3 · Real data and speed › Day 2 · lesson 16 of 42 · 25 min reading + 60 min practice</p>
+<h1>Streaming CSV</h1>
+<p class="subtitle">Read a huge CSV one row at a time, and report bad rows instead of stopping.</p>
+<p class="tags"><span class="ptag">encoding/csv</span><span class="ptag">io.Reader</span><span class="ptag">bufio</span><span class="ptag">error reports</span></p>
+</header>
+<details class="toc scene-toc"><summary>On this page</summary><ol><li><a href="#the-sample">The sample</a></li><li><a href="#reading">Reading</a></li><li><a href="#bad-rows">Bad rows</a></li><li><a href="#writing">Writing</a></li><li><a href="#php">Coming from PHP</a></li><li><a href="#practice">Practice</a></li><li><a href="#remember">Remember</a></li></ol></details>
+<section class="lead"><p>Survey exports, booking imports, bank statements: CSV is where real data arrives, and it is never clean. A row with a missing column, a score written as a word, a comment with a comma and a line break inside quotes, and an invisible character at the start of the file that Excel put there.</p><p>Today: reading CSV one record at a time with <code>encoding/csv</code>, the header, rows that are wrong in shape and rows that are wrong in content, both reported with their line numbers, and writing CSV.</p></section>
+<section id="the-sample"><h2>The sample</h2><div class="blocks"><div class="block"><p>Every program on this page reads this <code>responses.csv</code>: answers to a course evaluation, one row per answer. Lines 4, 5 and 8 have a problem each, and the comment that starts on line 6 has a line break inside its quotes.</p><div class="codebox">
+<div class="filehead"><span class="path">responses.csv</span></div>
+<pre class="code"><code>evaluation_id,question_id,score,comment
+9001,q1,5,Clear explanations
+9001,q2,4,&quot;Good pace, but the room was cold&quot;
+9002,q1,3
+9002,q2,six,Fine
+9003,q1,2,&quot;Too fast.
+Could not take notes.&quot;
+9003,q2,&quot;4&quot;x,ok
+9004,q1,4,</code></pre>
+</div></div></div></section>
+<section id="reading"><h2>Reading</h2><div class="blocks"><div class="block"><h3>1. One record at a time</h3><p><code>csv.NewReader</code> wraps any <code>io.Reader</code>, here an open file. Each <code>Read</code> returns the next record as a <code>[]string</code>, until the error is <code>io.EOF</code>: the end of the file.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;encoding/csv&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;io&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	file, err := os.<span class="f">Open</span>(<span class="s">&quot;responses.csv&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	<span class="k">defer</span> file.<span class="f">Close</span>()
+
+	reader := csv.<span class="f">NewReader</span>(file)
+	<span class="k">for</span> {
+		record, err := reader.<span class="f">Read</span>()
+		<span class="k">if</span> errors.<span class="f">Is</span>(err, io.EOF) {
+			<span class="k">break</span>
+		}
+		fmt.<span class="f">Printf</span>(<span class="s">&quot;%q  err=%v\n&quot;</span>, record, err)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>[&quot;evaluation_id&quot; &quot;question_id&quot; &quot;score&quot; &quot;comment&quot;]  err=&lt;nil&gt;
+[&quot;9001&quot; &quot;q1&quot; &quot;5&quot; &quot;Clear explanations&quot;]  err=&lt;nil&gt;
+[&quot;9001&quot; &quot;q2&quot; &quot;4&quot; &quot;Good pace, but the room was cold&quot;]  err=&lt;nil&gt;
+[&quot;9002&quot; &quot;q1&quot; &quot;3&quot;]  err=record on line 4: wrong number of fields
+[&quot;9002&quot; &quot;q2&quot; &quot;six&quot; &quot;Fine&quot;]  err=&lt;nil&gt;
+[&quot;9003&quot; &quot;q1&quot; &quot;2&quot; &quot;Too fast.\nCould not take notes.&quot;]  err=&lt;nil&gt;
+[&quot;9003&quot; &quot;q2&quot;]  err=parse error on line 8, column 11: extraneous or missing &quot; in quoted-field
+[&quot;9004&quot; &quot;q1&quot; &quot;4&quot; &quot;&quot;]  err=&lt;nil&gt;</code></pre></div><p><code>%q</code> on a slice quotes every element, so empty fields and line breaks are visible. The quoted comment on row 6 is one field with a newline inside: the reader handles CSV quoting for you, which splitting lines on commas never does.</p><p>Like <code>bufio.Scanner</code> (<a href="../06-logstat-v1/">the logstat build day</a>), the reader holds one record at a time, so a 2 GB file uses as little memory as a 2 KB one. Rows with problems still came back, with an error next to them: the next sections use those errors.</p></div><div class="block"><h3>2. The header and the column positions</h3><p>Read the first record on its own, check that the columns you need are there, and remember their positions. Then a reordered export still works, and a wrong file stops at once with a clear message.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;encoding/csv&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+)
+
+<span class="k">var</span> required = []<span class="k">string</span>{<span class="s">&quot;evaluation_id&quot;</span>, <span class="s">&quot;question_id&quot;</span>, <span class="s">&quot;score&quot;</span>, <span class="s">&quot;comment&quot;</span>}
+
+<span class="c">// columnPositions maps each required column to its position in the header.</span>
+<span class="k">func</span> <span class="f">columnPositions</span>(header []<span class="k">string</span>) (<span class="k">map</span>[<span class="k">string</span>]<span class="k">int</span>, <span class="k">error</span>) {
+	positions := <span class="k">map</span>[<span class="k">string</span>]<span class="k">int</span>{}
+	<span class="k">for</span> i, name := <span class="k">range</span> header {
+		positions[name] = i
+	}
+	<span class="k">for</span> _, name := <span class="k">range</span> required {
+		<span class="k">if</span> _, ok := positions[name]; !ok {
+			<span class="k">return</span> <span class="k">nil</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;the header has no %q column; it has %q&quot;</span>, name, header)
+		}
+	}
+	<span class="k">return</span> positions, <span class="k">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	file, err := os.<span class="f">Open</span>(<span class="s">&quot;responses.csv&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	<span class="k">defer</span> file.<span class="f">Close</span>()
+
+	reader := csv.<span class="f">NewReader</span>(file)
+	header, err := reader.<span class="f">Read</span>()
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;reading the header:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	positions, err := <span class="f">columnPositions</span>(header)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	fmt.<span class="f">Println</span>(positions)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>map[comment:3 evaluation_id:0 question_id:1 score:2]</code></pre></div></div><div class="block"><h3>3. The invisible character from Excel</h3><p>Export the same sheet from Excel as “CSV UTF-8”, and the same program fails:</p><div class="output failed"><span>$ go run .</span><pre><code>the header has no &quot;evaluation_id&quot; column; it has [&quot;\ufeffevaluation_id&quot; &quot;question_id&quot; &quot;score&quot; &quot;comment&quot;]
+<span class="e">exit status 1</span></code></pre></div><p>The first column is <code>&quot;\ufeffevaluation_id&quot;</code>: Excel starts the file with a <b>byte order mark</b>, the invisible character U+FEFF, and <code>%q</code> is what makes it visible. Remove it from the first header name before you look the columns up: <code>header[0] = strings.TrimPrefix(header[0], &quot;\ufeff&quot;)</code>. The build day does exactly that.</p></div></div></section>
+<section id="bad-rows"><h2>Bad rows</h2><div class="blocks"><div class="block"><h3>4. Shape errors: *csv.ParseError</h3><p>A row with the wrong number of fields, or a broken quote, comes back with a <code>*csv.ParseError</code>. It carries the line and the problem, and <code>errors.Is(err, csv.ErrFieldCount)</code> tells you which kind it is (<a href="../10-error-wrapping/">the error-wrapping lesson</a>).</p><p>The reader stays usable after a <code>ParseError</code>: report the row, count it, and keep reading. Only a real read error (the disk, the network) should stop the loop.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;encoding/csv&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;io&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	file, err := os.<span class="f">Open</span>(<span class="s">&quot;responses.csv&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	<span class="k">defer</span> file.<span class="f">Close</span>()
+
+	reader := csv.<span class="f">NewReader</span>(file)
+	good, bad := <span class="n">0</span>, <span class="n">0</span>
+	<span class="k">for</span> {
+		_, err := reader.<span class="f">Read</span>()
+		<span class="k">if</span> errors.<span class="f">Is</span>(err, io.EOF) {
+			<span class="k">break</span>
+		}
+		<span class="k">var</span> parseErr *csv.ParseError
+		<span class="k">if</span> errors.<span class="f">As</span>(err, &amp;parseErr) {
+			fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;skipped:&quot;</span>, err)
+			bad++
+			<span class="k">continue</span>
+		}
+		<span class="k">if</span> err != <span class="k">nil</span> {
+			fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;reading responses.csv:&quot;</span>, err)
+			os.<span class="f">Exit</span>(<span class="n">1</span>)
+		}
+		good++
+	}
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;%d good records, %d bad\n&quot;</span>, good, bad)
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>skipped: record on line 4: wrong number of fields
+skipped: parse error on line 8, column 11: extraneous or missing &quot; in quoted-field
+6 good records, 2 bad</code></pre></div><p>The reader learns the number of fields from the first record, the header, and checks every row against it. Line 4 has three fields instead of four. Line 8 has <code>&quot;4&quot;x</code>: a quoted field with something after the closing quote, so the reader cannot know where the field ends.</p><p>6 good records: the header and five answers. The <code>six</code> on line 5 and the empty comment on line 9 are fine as CSV; whether they are fine as answers is the next section.</p></div><div class="block"><h3>5. Content errors, with the line number</h3><p>A score of <code>six</code> is valid CSV and an invalid answer. Check each value, and report it with the line it came from: <code>reader.FieldPos(i)</code> gives the line and column where field <code>i</code> of the current record started.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;encoding/csv&quot;</span>
+	<span class="s">&quot;errors&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;io&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+	<span class="s">&quot;strconv&quot;</span>
+)
+
+<span class="k">const</span> scoreColumn = <span class="n">2</span>
+
+<span class="k">func</span> <span class="f">parseScore</span>(text <span class="k">string</span>) (<span class="k">int</span>, <span class="k">error</span>) {
+	score, err := strconv.<span class="f">Atoi</span>(text)
+	<span class="k">if</span> err != <span class="k">nil</span> || score &lt; <span class="n">1</span> || score &gt; <span class="n">5</span> {
+		<span class="k">return</span> <span class="n">0</span>, fmt.<span class="f">Errorf</span>(<span class="s">&quot;score must be a whole number from 1 to 5, got %q&quot;</span>, text)
+	}
+	<span class="k">return</span> score, <span class="k">nil</span>
+}
+
+<span class="k">func</span> <span class="f">main</span>() {
+	file, err := os.<span class="f">Open</span>(<span class="s">&quot;responses.csv&quot;</span>)
+	<span class="k">if</span> err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+	<span class="k">defer</span> file.<span class="f">Close</span>()
+
+	reader := csv.<span class="f">NewReader</span>(file)
+	<span class="k">if</span> _, err := reader.<span class="f">Read</span>(); err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;reading the header:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+
+	total, count := <span class="n">0</span>, <span class="n">0</span>
+	<span class="k">for</span> {
+		record, err := reader.<span class="f">Read</span>()
+		<span class="k">if</span> errors.<span class="f">Is</span>(err, io.EOF) {
+			<span class="k">break</span>
+		}
+		<span class="k">var</span> parseErr *csv.ParseError
+		<span class="k">if</span> errors.<span class="f">As</span>(err, &amp;parseErr) {
+			fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;skipped:&quot;</span>, err)
+			<span class="k">continue</span>
+		}
+		<span class="k">if</span> err != <span class="k">nil</span> {
+			fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;reading responses.csv:&quot;</span>, err)
+			os.<span class="f">Exit</span>(<span class="n">1</span>)
+		}
+
+		score, err := <span class="f">parseScore</span>(record[scoreColumn])
+		<span class="k">if</span> err != <span class="k">nil</span> {
+			line, _ := reader.<span class="f">FieldPos</span>(scoreColumn)
+			fmt.<span class="f">Fprintf</span>(os.Stderr, <span class="s">&quot;skipped: line %d: %v\n&quot;</span>, line, err)
+			<span class="k">continue</span>
+		}
+		total += score
+		count++
+	}
+	fmt.<span class="f">Printf</span>(<span class="s">&quot;%d scores, average %.2f\n&quot;</span>, count, <span class="k">float64</span>(total)/<span class="k">float64</span>(count))
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>skipped: record on line 4: wrong number of fields
+skipped: line 5: score must be a whole number from 1 to 5, got &quot;six&quot;
+skipped: parse error on line 8, column 11: extraneous or missing &quot; in quoted-field
+4 scores, average 3.75</code></pre></div><p>The column is ignored from <code>FieldPos</code> with <code>_</code>: the line is enough for a person to find the row. Every skipped row says why, on stderr, and the summary says how many were used, so nobody mistakes an average of 4 answers for an average of 7.</p><p>A real tool also needs a limit: a file where half the rows are bad is the wrong file, and should stop with an error, not produce an average. The build day adds it.</p></div></div></section>
+<section id="writing"><h2>Writing</h2><div class="blocks"><div class="block"><h3>6. csv.Writer, Flush and Error</h3><p><code>csv.NewWriter</code> quotes fields when they need it. It buffers what you write, so you must call <code>Flush</code> at the end, and then <code>Error</code> to learn whether anything failed.</p><div class="codebox">
+<div class="filehead"><span class="path">main.go</span></div>
+<pre class="code"><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">&quot;encoding/csv&quot;</span>
+	<span class="s">&quot;fmt&quot;</span>
+	<span class="s">&quot;os&quot;</span>
+)
+
+<span class="k">func</span> <span class="f">main</span>() {
+	writer := csv.<span class="f">NewWriter</span>(os.Stdout)
+
+	rows := [][]<span class="k">string</span>{
+		{<span class="s">&quot;evaluation_id&quot;</span>, <span class="s">&quot;average&quot;</span>, <span class="s">&quot;note&quot;</span>},
+		{<span class="s">&quot;9001&quot;</span>, <span class="s">&quot;4.50&quot;</span>, <span class="s">&quot;Good pace, but the room was cold&quot;</span>},
+		{<span class="s">&quot;9003&quot;</span>, <span class="s">&quot;2.00&quot;</span>, <span class="s">&quot;Said \&quot;too fast\&quot;&quot;</span>},
+	}
+	<span class="k">for</span> _, row := <span class="k">range</span> rows {
+		<span class="k">if</span> err := writer.<span class="f">Write</span>(row); err != <span class="k">nil</span> {
+			fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;writing a row:&quot;</span>, err)
+			os.<span class="f">Exit</span>(<span class="n">1</span>)
+		}
+	}
+
+	writer.<span class="f">Flush</span>()
+	<span class="k">if</span> err := writer.<span class="f">Error</span>(); err != <span class="k">nil</span> {
+		fmt.<span class="f">Fprintln</span>(os.Stderr, <span class="s">&quot;writing the CSV:&quot;</span>, err)
+		os.<span class="f">Exit</span>(<span class="n">1</span>)
+	}
+}</code></pre>
+</div><div class="output"><span>$ go run .</span><pre><code>evaluation_id,average,note
+9001,4.50,&quot;Good pace, but the room was cold&quot;
+9003,2.00,&quot;Said &quot;&quot;too fast&quot;&quot;&quot;</code></pre></div><p>The comma and the quotes were escaped the CSV way: the field is quoted, and a quote inside becomes two quotes. Without <code>Flush</code>, a short output may never leave the buffer, and the program prints nothing at all, with no error. It is the CSV version of a missing <code>scanner.Err()</code>.</p></div></div></section>
+<section id="php" class="laravel"><h2>Coming from PHP</h2><div class="blocks"><div class="block"><div class="codebox">
+<div class="filehead"><span class="path">ImportResponses.php</span></div>
+<pre class="code"><code>&lt;?php
+<span class="v">$handle</span> = <span class="f">fopen</span>(<span class="v">$path</span>, <span class="s">'r'</span>);
+<span class="v">$header</span> = <span class="f">fgetcsv</span>(<span class="v">$handle</span>);                       <span class="c">// the BOM stays in $header[0] here too</span>
+
+<span class="k">while</span> ((<span class="v">$row</span> = <span class="f">fgetcsv</span>(<span class="v">$handle</span>)) !== <span class="k">false</span>) {     <span class="c">// no error for a row with 3 fields:</span>
+    <span class="v">$score</span> = (<span class="k">int</span>) <span class="v">$row</span>[<span class="n">2</span>];                        <span class="c">// a short row is just a shorter array,</span>
+}                                                 <span class="c">// and (int) 'six' is 0</span></code></pre>
+</div><p><code>fgetcsv</code> streams too, and handles quotes the same way. What it does not do is tell you about a row with the wrong number of fields, or give you a line number for it: a short row is a shorter array, and <code>$row[3]</code> is a warning and <code>null</code>. Go’s reader returns an error you can report, and keeps going.</p><p>Laravel Excel and League CSV add the checks PHP’s function lacks. In Go they are in the standard reader, and the rest is 20 lines of your own.</p></div></div></section>
+<section class="tests" id="practice"><details><summary><span>Practice</span><small>Learn Go with Tests: Maps; a column check</small></summary>
+<div class="testbody"><p>Do <a href="https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/maps">Maps</a> in Learn Go with Tests: it adds errors to a map-based dictionary, the same pattern as <code>columnPositions</code>.</p><div class="blocks"><div class="block"><h3>Exercise: test columnPositions</h3><p>Move <code>columnPositions</code> from section 2 into a function that also removes the byte order mark, and write a table test for it: the normal header, a reordered header, a header with a BOM, a header missing <code>score</code>, and an empty header. Each failure case must check that the error message names the missing column.</p></div></div></div></details></section>
+<section class="remember" id="remember"><h2>Remember</h2><ul><li>Read CSV one record at a time, check the header by name, and strip the BOM from its first column.</li><li>A <code>*csv.ParseError</code> is a bad row to report and skip; any other error stops the loop.</li><li>Every buffered writer needs <code>Flush</code> and an <code>Error</code> check.</li></ul>
+<button type="button" class="donebtn" data-scene="16" hidden>Mark this day as done</button></section>
+<section class="nextup"><p>Tomorrow: structured logging with log/slog, so a tool’s messages can be read by people and by machines.</p><nav class="pager" aria-label="Lessons">
+<a rel="prev" href="../15-json/"><small>← Week 3 · Day 1</small>JSON and struct tags</a>
+<a rel="next" href="../17-slog/"><small>Week 3 · Day 3 →</small>Structured logging with slog</a>
+</nav></section></article>
+</main>
+<footer class="credit">By <a href="https://sha-hin.github.io" data-umami-event="Visit portfolio">Mohamed Shahin</a> · PHP / Laravel developer · <a href="https://github.com/sha-hin/go-playbook" data-umami-event="View source">Source on GitHub</a></footer>
+</div>
+<script id="course-data" type="application/json">{"lessons":[{"n":0,"title":"Day 0: Set up Go","tags":["go version","gopls","staticcheck","A Tour of Go"],"slug":"00-setup","ready":true,"label":"Day 0"},{"n":1,"title":"The go command and your first program","tags":["go mod init","go.mod","go run","go build","package main","fmt.Println"],"slug":"01-go-command","ready":true,"label":"Week 1 · Day 1"},{"n":2,"title":"Variables, types and zero values","tags":["var",":=","zero values","type conversion","const","if","for"],"slug":"02-variables","ready":true,"label":"Week 1 · Day 2"},{"n":3,"title":"Functions and errors","tags":["func","multiple results","error","errors.New","fmt.Errorf","strconv"],"slug":"03-functions-errors","ready":true,"label":"Week 1 · Day 3"},{"n":4,"title":"Slices and maps","tags":["slices","append","range","maps","comma ok","nil"],"slug":"04-slices-maps","ready":true,"label":"Week 1 · Day 4"},{"n":5,"title":"Structs and switch","tags":["struct","struct literals","named types","iota","switch"],"slug":"05-structs-switch","ready":true,"label":"Week 1 · Day 5"},{"n":6,"title":"Build logstat v1","tags":["os.Args","os.Open","bufio.Scanner","defer","os.Exit"],"slug":"06-logstat-v1","ready":true,"label":"Week 1 · Day 6"},{"n":7,"title":"Week 1 checkpoint","tags":["errors","slices","maps"],"slug":"07-checkpoint-1","ready":true,"label":"Week 1 · Day 7"},{"n":8,"title":"Pointers and methods","tags":["pointers","&","*","methods","pointer receivers"],"slug":"08-pointers-methods","ready":true,"label":"Week 2 · Day 1"},{"n":9,"title":"Interfaces","tags":["interface","implicit implementation","fmt.Stringer","type switch","any"],"slug":"09-interfaces","ready":true,"label":"Week 2 · Day 2"},{"n":10,"title":"Wrapping and inspecting errors","tags":["%w","errors.Is","errors.As","sentinel errors","custom error types"],"slug":"10-error-wrapping","ready":true,"label":"Week 2 · Day 3"},{"n":11,"title":"Packages and project layout","tags":["package","exported names","internal/","go.mod module path"],"slug":"11-packages","ready":true,"label":"Week 2 · Day 4"},{"n":12,"title":"Tests with go test","tags":["go test","testing.T","table tests","t.Run","coverage"],"slug":"12-tests","ready":true,"label":"Week 2 · Day 5"},{"n":13,"title":"Build logstat v2","tags":["flag","packages","error wrapping","table tests"],"slug":"13-logstat-v2","ready":true,"label":"Week 2 · Day 6"},{"n":14,"title":"Week 2 checkpoint","tags":["go vet","staticcheck","errors"],"slug":"14-checkpoint-2","ready":true,"label":"Week 2 · Day 7"},{"n":15,"title":"JSON and struct tags","tags":["encoding/json","struct tags","Marshal","Unmarshal","Decoder"],"slug":"15-json","ready":true,"label":"Week 3 · Day 1"},{"n":16,"title":"Streaming CSV","tags":["encoding/csv","io.Reader","bufio","error reports"],"slug":"16-csv","ready":true,"label":"Week 3 · Day 2"},{"n":17,"title":"Structured logging with slog","tags":["log/slog","levels","JSON logs","stderr"],"slug":"17-slog","ready":true,"label":"Week 3 · Day 3"},{"n":18,"title":"Generics","tags":["type parameters","constraints","comparable","cmp.Ordered"],"slug":"18-generics","ready":true,"label":"Week 3 · Day 4"},{"n":19,"title":"Closures and the slices package","tags":["closures","func values","slices.SortFunc","maps.Keys"],"slug":"19-closures-slices","ready":true,"label":"Week 3 · Day 5"},{"n":20,"title":"Build csv2json","tags":["encoding/csv","encoding/json","benchmark"],"slug":"20-csv2json","ready":true,"label":"Week 3 · Day 6"},{"n":21,"title":"Week 3 checkpoint","tags":["streaming","memory"],"slug":"21-checkpoint-3","ready":true,"label":"Week 3 · Day 7"},{"n":22,"title":"Goroutines and WaitGroup","tags":["goroutines","go","sync.WaitGroup","sync.Mutex"],"slug":"22-goroutines","ready":false,"label":"Week 4 · Day 1"},{"n":23,"title":"Channels and select","tags":["channels","close","range over channel","select"],"slug":"23-channels","ready":false,"label":"Week 4 · Day 2"},{"n":24,"title":"context and the HTTP client","tags":["context","WithTimeout","net/http client","status codes"],"slug":"24-context-http","ready":false,"label":"Week 4 · Day 3"},{"n":25,"title":"Postgres with database/sql and pgx","tags":["database/sql","pgx","QueryContext","transactions"],"slug":"25-database","ready":false,"label":"Week 4 · Day 4"},{"n":26,"title":"errgroup, worker pools and the race detector","tags":["errgroup","SetLimit","worker pools","-race"],"slug":"26-errgroup-pools","ready":false,"label":"Week 4 · Day 5"},{"n":27,"title":"Build the Laravel worker","tags":["goroutines","database/sql","Process facade"],"slug":"27-worker","ready":false,"label":"Week 4 · Day 6"},{"n":28,"title":"Week 4 checkpoint","tags":["failure handling"],"slug":"28-checkpoint-4","ready":false,"label":"Week 4 · Day 7"},{"n":29,"title":"Routing and handlers","tags":["net/http","ServeMux","HandlerFunc","PathValue"],"slug":"29-http-routing","ready":false,"label":"Week 5 · Day 1"},{"n":30,"title":"JSON in and out, with validation","tags":["json.Decoder","validation","422"],"slug":"30-http-json","ready":false,"label":"Week 5 · Day 2"},{"n":31,"title":"Shared dependencies and errors as responses","tags":["dependency injection","error responses","status codes"],"slug":"31-http-dependencies","ready":false,"label":"Week 5 · Day 3"},{"n":32,"title":"Middleware","tags":["middleware","http.Handler","API keys"],"slug":"32-http-middleware","ready":false,"label":"Week 5 · Day 4"},{"n":33,"title":"Tests and graceful shutdown","tags":["httptest","graceful shutdown","signal.NotifyContext"],"slug":"33-http-testing","ready":false,"label":"Week 5 · Day 5"},{"n":34,"title":"Build the service","tags":["net/http","goroutines","Http facade"],"slug":"34-service","ready":false,"label":"Week 5 · Day 6"},{"n":35,"title":"Week 5 checkpoint","tags":["integration tests"],"slug":"35-checkpoint-5","ready":false,"label":"Week 5 · Day 7"},{"n":36,"title":"Laravel Go: install and the shape of an app","tags":["Laravel Go","laravel CLI","services.go","route:list"],"slug":"36-laravel-go","ready":false,"label":"Week 6 · Day 1"},{"n":37,"title":"Routes, middleware and validation","tags":["routes","middleware","validation"],"slug":"37-lg-routes-validation","ready":false,"label":"Week 6 · Day 2"},{"n":38,"title":"Models and migrations","tags":["models","query builder","migrations","relations"],"slug":"38-lg-models","ready":false,"label":"Week 6 · Day 3"},{"n":39,"title":"Queues and tasks","tags":["queues","jobs","task"],"slug":"39-lg-queues-tasks","ready":false,"label":"Week 6 · Day 4"},{"n":40,"title":"Workflows","tags":["workflows","durable execution"],"slug":"40-lg-workflows","ready":false,"label":"Week 6 · Day 5"},{"n":41,"title":"Build the service on Laravel Go","tags":["Laravel Go","queues"],"slug":"41-lg-service","ready":false,"label":"Week 6 · Day 6"},{"n":42,"title":"Tests and the Week 6 checkpoint","tags":["go test","Laravel Go testing"],"slug":"42-checkpoint-6","ready":false,"label":"Week 6 · Day 7"}],"concepts":[{"name":"go mod init","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go.mod","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go run","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"go build","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"package main","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"fmt.Println","lesson":1,"title":"The go command and your first program","slug":"01-go-command","ready":true},{"name":"var","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":":=","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"zero values","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"type conversion","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"const","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"if","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"for","lesson":2,"title":"Variables, types and zero values","slug":"02-variables","ready":true},{"name":"func","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"multiple results","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"error","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"errors.New","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"fmt.Errorf","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"strconv","lesson":3,"title":"Functions and errors","slug":"03-functions-errors","ready":true},{"name":"slices","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"append","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"range","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"maps","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"comma ok","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"nil","lesson":4,"title":"Slices and maps","slug":"04-slices-maps","ready":true},{"name":"struct","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"struct literals","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"named types","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"iota","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"switch","lesson":5,"title":"Structs and switch","slug":"05-structs-switch","ready":true},{"name":"pointers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"&","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"*","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"methods","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"pointer receivers","lesson":8,"title":"Pointers and methods","slug":"08-pointers-methods","ready":true},{"name":"interface","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"implicit implementation","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"fmt.Stringer","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"type switch","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"any","lesson":9,"title":"Interfaces","slug":"09-interfaces","ready":true},{"name":"%w","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.Is","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"errors.As","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"sentinel errors","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"custom error types","lesson":10,"title":"Wrapping and inspecting errors","slug":"10-error-wrapping","ready":true},{"name":"package","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"exported names","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"internal/","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go.mod module path","lesson":11,"title":"Packages and project layout","slug":"11-packages","ready":true},{"name":"go test","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"testing.T","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"table tests","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"t.Run","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"coverage","lesson":12,"title":"Tests with go test","slug":"12-tests","ready":true},{"name":"encoding/json","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"struct tags","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Marshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Unmarshal","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"Decoder","lesson":15,"title":"JSON and struct tags","slug":"15-json","ready":true},{"name":"encoding/csv","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"io.Reader","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"bufio","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"error reports","lesson":16,"title":"Streaming CSV","slug":"16-csv","ready":true},{"name":"log/slog","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"levels","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"JSON logs","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"stderr","lesson":17,"title":"Structured logging with slog","slug":"17-slog","ready":true},{"name":"type parameters","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"constraints","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"comparable","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"cmp.Ordered","lesson":18,"title":"Generics","slug":"18-generics","ready":true},{"name":"closures","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"func values","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"slices.SortFunc","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"maps.Keys","lesson":19,"title":"Closures and the slices package","slug":"19-closures-slices","ready":true},{"name":"goroutines","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"go","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.WaitGroup","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"sync.Mutex","lesson":22,"title":"Goroutines and WaitGroup","slug":"22-goroutines","ready":false},{"name":"channels","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"close","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"range over channel","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"select","lesson":23,"title":"Channels and select","slug":"23-channels","ready":false},{"name":"context","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"WithTimeout","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"net/http client","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"status codes","lesson":24,"title":"context and the HTTP client","slug":"24-context-http","ready":false},{"name":"database/sql","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"pgx","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"QueryContext","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"transactions","lesson":25,"title":"Postgres with database/sql and pgx","slug":"25-database","ready":false},{"name":"errgroup","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"SetLimit","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"worker pools","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"-race","lesson":26,"title":"errgroup, worker pools and the race detector","slug":"26-errgroup-pools","ready":false},{"name":"net/http","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"ServeMux","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"HandlerFunc","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"PathValue","lesson":29,"title":"Routing and handlers","slug":"29-http-routing","ready":false},{"name":"json.Decoder","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"validation","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"422","lesson":30,"title":"JSON in and out, with validation","slug":"30-http-json","ready":false},{"name":"dependency injection","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"error responses","lesson":31,"title":"Shared dependencies and errors as responses","slug":"31-http-dependencies","ready":false},{"name":"middleware","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"http.Handler","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"API keys","lesson":32,"title":"Middleware","slug":"32-http-middleware","ready":false},{"name":"httptest","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"graceful shutdown","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"signal.NotifyContext","lesson":33,"title":"Tests and graceful shutdown","slug":"33-http-testing","ready":false},{"name":"Laravel Go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"laravel CLI","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"services.go","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"route:list","lesson":36,"title":"Laravel Go: install and the shape of an app","slug":"36-laravel-go","ready":false},{"name":"routes","lesson":37,"title":"Routes, middleware and validation","slug":"37-lg-routes-validation","ready":false},{"name":"models","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"query builder","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"migrations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"relations","lesson":38,"title":"Models and migrations","slug":"38-lg-models","ready":false},{"name":"queues","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"jobs","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"task","lesson":39,"title":"Queues and tasks","slug":"39-lg-queues-tasks","ready":false},{"name":"workflows","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false},{"name":"durable execution","lesson":40,"title":"Workflows","slug":"40-lg-workflows","ready":false}]}</script>
+<script src="../assets/site.js?v=206032d9ba" defer></script>
+</body>
+</html>
