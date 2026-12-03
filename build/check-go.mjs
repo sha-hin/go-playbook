@@ -23,13 +23,21 @@
 //   run.serve: { port, requests: [[curl args…] or { wait: ms }, …] } for a server: the binary is started,
 //     each request is sent with curl, the responses are recorded (without the Date header, which changes
 //     every second), and the server is stopped with Ctrl-C (SIGINT); its log is recorded too.
+// Week 6 (Laravel Go): `app: true` for a file of a Laravel Go application. The block is built inside a copy
+// of the starter app in build/fixtures/laravel-app (with build/fixtures/laravel-app.env as its .env), with
+// `files` and the block's own code written over it, and `remove: [paths]` deleted from it. Its run is:
+//   run: { setup: [[args]…] (./app commands run first, not shown), commands: [[args]…] (recorded),
+//          serve: { port, requests, alongside: [[args]…] (./app commands started next to the server,
+//          such as ['queue:work'], stopped with Ctrl-C after the requests; their logs are recorded) },
+//          after: [[args]…] (recorded, once the server has stopped), env }
+// The app's database (`laravel`, from its .env) is dropped and created again before each run.
 // PHP blocks marked `lint: true` are checked with php -l (they are never run: no Laravel here).
 //
 // From Week 4 on, programs also need:
 //   - Postgres at $CHECK_DATABASE_URL (default postgres://postgres@127.0.0.1:5432/nordic);
 //   - the fixture API (build/fixtures/api.mjs), which this script starts on 127.0.0.1:8000 by itself.
 
-import { readdirSync, writeFileSync, readFileSync, mkdirSync, rmSync, existsSync, openSync, closeSync } from 'node:fs';
+import { readdirSync, writeFileSync, readFileSync, mkdirSync, rmSync, existsSync, openSync, closeSync, cpSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { connect } from 'node:net';
 import { tmpdir, homedir } from 'node:os';
@@ -89,6 +97,8 @@ for (const file of files) {
     const key = blockKey(b);
     const where = `${file}: ${b.path || 'main.go'}`;
     if (!ALL && previous[key]) { results[key] = previous[key]; reused++; continue; }
+
+    if (b.app) { await checkApp(b, key, where); continue; }
 
     const modulePath = b.module || 'hello';
     const name = moduleBase(b);
@@ -201,6 +211,126 @@ for (const file of files) {
     }
     results[key] = result;
   }
+}
+
+// A Laravel Go application: the starter, with the lesson's files written over it.
+async function checkApp(b, key, where) {
+  const dir = join(WORK, 'app');
+  rmSync(dir, { recursive: true, force: true });
+  cpSync(join(ROOT, 'build', 'fixtures', 'laravel-app'), dir, { recursive: true });
+  rmSync(join(dir, 'SOURCE.md'));
+  cpSync(join(ROOT, 'build', 'fixtures', 'laravel-app.env'), join(dir, '.env'));
+  for (const p of b.remove || []) rmSync(join(dir, p), { recursive: true, force: true });
+  const sources = { ...(b.files || {}), [filePathOf(b)]: b.code };
+  for (const [p, src] of Object.entries(sources)) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), src.replace(/\n?$/, '\n')); }
+  // The app reads DATABASE_URL from its .env, as a reader's app does.
+  const vars = { ...env };
+  delete vars.DATABASE_URL;
+  const run = b.run === true ? {} : (b.run || {});
+  for (const [k, v] of Object.entries(run.env || {})) { if (v === null) delete vars[k]; else vars[k] = v; }
+  const goApp = args => spawnSync('go', args, { cwd: dir, encoding: 'utf8', env: vars, timeout: 600_000 });
+
+  const build = goApp(['build', '-o', 'app', '.']);
+  checked++;
+  const stderr = clean(build.stderr);
+  if (b.broken) {
+    if (build.status === 0) { failures.push(`${where}: marked broken, but it builds`); return; }
+    if (b.expect && !stderr.includes(b.expect)) { failures.push(`${where}: expected "${b.expect}", got:\n${stderr}`); return; }
+    results[key] = { compiler: stderr };
+    return;
+  }
+  if (build.status !== 0) { failures.push(`${where}: does not build:\n${stderr}`); return; }
+  const unformatted = Object.keys(sources).filter(p => p.endsWith('.go')).filter(p => spawnSync('gofmt', ['-l', p], { cwd: dir, encoding: 'utf8' }).stdout.trim());
+  if (unformatted.length) { failures.push(`${where}: not formatted like gofmt: ${unformatted.join(', ')} (run node build/fmt-go.mjs)`); return; }
+  const vet = goApp(['vet', './...']);
+  const sc = spawnSync(STATICCHECK, ['./...'], { cwd: dir, encoding: 'utf8', env: vars });
+  const lintText = clean(vet.stderr + sc.stdout + sc.stderr).replace(/^# \S+\n?/gm, '').trim();
+  if (lintText && !b.lint) { failures.push(`${where}: go vet / staticcheck:\n${lintText}`); return; }
+  if (b.lint && !lintText) { failures.push(`${where}: expects go vet or staticcheck to complain, but they are happy`); return; }
+  const result = {};
+  if (b.lint) result.lint = { vet: clean(vet.stderr), staticcheck: clean(sc.stdout + sc.stderr) };
+
+  if (b.run) {
+    const reset = spawnSync('psql', ['postgres://postgres@127.0.0.1:5432/postgres', '-q', '-v', 'ON_ERROR_STOP=1'], {
+      input: 'DROP DATABASE IF EXISTS laravel WITH (FORCE);\nCREATE DATABASE laravel;\n', encoding: 'utf8', env: { ...process.env, PGOPTIONS: '--client-min-messages=warning' },
+    });
+    if (reset.status !== 0) { failures.push(`${where}: cannot reset the app's database (is Postgres running?):\n${reset.stderr}`); return; }
+    if (b.db) {
+      const extra = spawnSync('psql', ['postgres://postgres@127.0.0.1:5432/laravel', '-q', '-v', 'ON_ERROR_STOP=1'], { input: b.db, encoding: 'utf8', env: { ...process.env, PGOPTIONS: '--client-min-messages=warning' } });
+      if (extra.status !== 0) { failures.push(`${where}: db SQL failed:\n${extra.stderr}`); return; }
+    }
+    // One ./app command, stdout and stderr in one file, in the order a terminal shows them.
+    const command = (args, expectExit) => {
+      const outFile = join(WORK, 'output.txt');
+      const fd = openSync(outFile, 'w');
+      const exec = spawnSync(join(dir, 'app'), args.args || args, { cwd: dir, input: args.stdin ?? '', stdio: ['pipe', fd, fd], env: vars, timeout: 600_000 });
+      closeSync(fd);
+      const out = clean(readFileSync(outFile, 'utf8'));
+      const want = args.exit ?? expectExit ?? 0;
+      if (exec.status !== want) throw new Error(`./app ${(args.args || args).join(' ')} exited with ${exec.status}, expected ${want}:\n${out}`);
+      return { args: args.args || args, out, exit: exec.status };
+    };
+    try {
+      for (const args of run.setup || []) command(args);
+      if (run.commands) result.commands = run.commands.map(a => command(a));
+    } catch (e) { failures.push(`${where}: ${e.message}`); return; }
+
+    if (run.serve) {
+      const started = [];
+      const startApp = args => {
+        const p = spawn(join(dir, 'app'), args, { cwd: dir, env: vars, stdio: ['ignore', 'pipe', 'pipe'] });
+        const rec = { args, log: '', exited: null };
+        p.stdout.on('data', d => { rec.log += d; });
+        p.stderr.on('data', d => { rec.log += d; });
+        rec.exited = new Promise(resolve => p.on('exit', resolve));
+        rec.proc = p;
+        started.push(rec);
+        return rec;
+      };
+      const server = startApp([]);
+      let up = false;
+      for (let i = 0; i < 100 && !up; i++) {
+        up = await new Promise(resolve => {
+          const socket = connect(run.serve.port, '127.0.0.1', () => { socket.destroy(); resolve(true); });
+          socket.on('error', () => resolve(false));
+        });
+        if (!up) await new Promise(r => setTimeout(r, 200));
+      }
+      if (!up) { started.forEach(s => s.proc.kill('SIGKILL')); failures.push(`${where}: the app did not start on port ${run.serve.port}:\n${server.log}`); return; }
+      const others = (run.serve.alongside || []).map(startApp);
+      if (others.length) await new Promise(r => setTimeout(r, 1000));
+      const responses = [];
+      for (const args of run.serve.requests || []) {
+        if (!Array.isArray(args) && args.wait) { await new Promise(r => setTimeout(r, args.wait)); responses.push({ wait: args.wait }); continue; }
+        const out = spawnSync('curl', args, { cwd: dir, encoding: 'utf8', timeout: 30_000 });
+        const text = (out.stdout + out.stderr).replace(/\r/g, '').split('\n').filter(l => !/^date: /i.test(l)).join('\n').replace(/\s+$/, '');
+        responses.push({ args, out: text });
+      }
+      // The workers stop first, then the server, each with Ctrl-C.
+      for (const rec of [...others, server]) {
+        rec.proc.kill('SIGINT');
+        const code = await Promise.race([rec.exited, new Promise(r => setTimeout(() => r('timeout'), 25_000))]);
+        if (code === 'timeout') { started.forEach(s => s.proc.kill('SIGKILL')); failures.push(`${where}: ./app ${rec.args.join(' ')} did not stop within 25 s of Ctrl-C`); return; }
+        if (code !== 0) { failures.push(`${where}: ./app ${rec.args.join(' ')} exited with ${code} after Ctrl-C:\n${rec.log}`); return; }
+      }
+      result.serve = responses;
+      const serverLog = clean(server.log);
+      if (serverLog) result.log = serverLog;
+      if (others.length) result.alongside = others.map(o => ({ args: o.args, log: clean(o.log) }));
+    }
+    try {
+      if (run.after) result.after = run.after.map(a => command(a));
+    } catch (e) { failures.push(`${where}: ${e.message}`); return; }
+  }
+  if (b.test) {
+    const t = b.test === true ? {} : b.test;
+    const tvars = { ...vars, ...(t.env || {}) };
+    const exec = spawnSync('go', ['test', '-count=1', ...(t.args || ['./...'])], { cwd: dir, encoding: 'utf8', env: tvars, timeout: 600_000 });
+    if ((t.exit ?? 0) !== exec.status) { failures.push(`${where}: go test exited with ${exec.status}, expected ${t.exit ?? 0}:\n${exec.stdout}${exec.stderr}`); return; }
+    result.test = clean(exec.stdout + exec.stderr);
+    result.exit = exec.status;
+  }
+  results[key] = result;
 }
 
 // PHP that calls the Go tools: syntax-checked, never executed (there is no Laravel app here).

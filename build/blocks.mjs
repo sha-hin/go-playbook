@@ -23,7 +23,7 @@ export const goBlocks = lesson => codeBlocks(lesson).filter(b => langOf(b) === '
 // The file inside the module: the shown path without its note and without the module's folder,
 // e.g. "logstat/main.go (before)" → "main.go".
 // The last part of the module path: the folder and the binary's name (github.com/you/logstat → logstat).
-export const moduleBase = b => (b.module || 'hello').split('/').pop();
+export const moduleBase = b => (b.app ? 'app' : (b.module || 'hello')).split('/').pop();
 
 export const filePathOf = b => {
   const p = (b.path || 'main.go').replace(/ \(.*\)$/, '').trim();
@@ -35,5 +35,5 @@ export const blockKey = b => createHash('sha256').update(JSON.stringify({
   code: b.code, file: filePathOf(b), module: b.module || 'hello', deps: b.deps || [], files: b.files || {},
   broken: !!b.broken, expect: b.expect || null, run: b.run || null, test: b.test || null, db: b.db || null,
   lint: b.lint || null,
-  ...(b.app ? { app: true } : {}),
+  ...(b.app ? { app: true, remove: b.remove || [] } : {}),
 })).digest('hex').slice(0, 16);

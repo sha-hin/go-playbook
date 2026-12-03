@@ -1387,5 +1387,298 @@
   "1f0677a5f1ec7c88": {
     "test": "--- FAIL: TestTheAPIBeingDownSavesNothing (0.64s)\n    integration_test.go:131: GET = {\"id\":1,\"reference\":\"r1\",\"status\":\"done\",\"total\":2,\"analysed\":0,\"failed\":2,\"error\":null,\"failures\":[{\"evaluation_id\":1042,\"reason\":\"analysis API answered 503 Service Unavailable\",\"retryable\":true},{\"evaluation_id\":1045,\"reason\":\"analysis API answered 503 Service Unavailable\",\"retryable\":true}]}, want a failed batch\nFAIL\nexit status 1\nFAIL\tgithub.com/you/analysis-service\t0.648s",
     "exit": 1
+  },
+  "72233b03a21cd6c0": {},
+  "5ab26c3a9af1f5a1": {},
+  "5e0ed7e6128efaf5": {
+    "commands": [
+      {
+        "args": [
+          "route:list"
+        ],
+        "out": "Method    URI                                   Name            Handler\nGET|HEAD  /up                                                   health check\nGET|HEAD  /                                                     welcome.Show\nGET|HEAD  /api/version                                          routes.version\nPOST      /broadcasting/auth                                    routing.(*Channels).Authorize\nANY       /{fallback...}                                        Closure\nANY       /api/{fallback...}                                    go.laravel.com.notFound\nANY       /storage/private/local/{fallback...}  storage.local   go.laravel.com.mountedDisk.serve\nANY       /storage/{fallback...}                storage.public  go.laravel.com.mountedDisk.serve",
+        "exit": 0
+      },
+      {
+        "args": [
+          "migrate"
+        ],
+        "out": "Migrating `0001_01_01_000000_create_users_table`...\nMigrating `0001_01_01_000001_create_cache_table`...\nMigrating `0001_01_01_000002_create_jobs_table`...\n3 migrations ran.",
+        "exit": 0
+      },
+      {
+        "args": [
+          "migrate:status"
+        ],
+        "out": "Migration                             Batch  Status\n0001_01_01_000000_create_users_table  1      ran\n0001_01_01_000001_create_cache_table  1      ran\n0001_01_01_000002_create_jobs_table   1      ran",
+        "exit": 0
+      }
+    ]
+  },
+  "af1d638a243efa42": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/version"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 19\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: b1d1200a1a2a10c0407c06931e15f0ad\n\n{\"laravel\":\"0.1.0\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Length: 23\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 079d5b2e781e8228948141b18ba57df3\n\n{\"message\":\"Not Found\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nGET     200  /api/version  0.2ms\nGET     404  /api/bookings  0.5ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "a6cf31a58cf2830a": {},
+  "f215d39997cd3cec": {
+    "commands": [
+      {
+        "args": [
+          "route:list",
+          "--path=api"
+        ],
+        "out": "Method    URI                 Handler\nGET|HEAD  /api/version        routes.version\nGET|HEAD  /api/status         status.Show\nANY       /api/{fallback...}  go.laravel.com.notFound",
+        "exit": 0
+      }
+    ],
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/status"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 32\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 93a63e69955806da782ec9fca6f9250f\n\n{\"name\":\"Laravel\",\"env\":\"local\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nGET     200  /api/status  0.2ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "644231aeca25d2ef": {},
+  "aec633304ed13de2": {
+    "commands": [
+      {
+        "args": [
+          "route:list",
+          "--path=api"
+        ],
+        "out": "Method    URI                      Name            Handler\nGET|HEAD  /api/bookings            bookings.index  bookings.Index\nGET|HEAD  /api/bookings/{booking}  bookings.show   bookings.Show\nANY       /api/{fallback...}                       go.laravel.com.notFound",
+        "exit": 0
+      }
+    ]
+  },
+  "8bb5c07862f4e7b6": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 116\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: c27540ebd75a629936bbdabbda615d0e\n\n{\"data\":{\"id\":5522,\"guest\":\"Omar\",\"email\":\"omar@example.com\",\"check_in\":\"2027-02-02\",\"nights\":7,\"status\":\"pending\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/9999"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Length: 30\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 1726fbe3943b4b726c5e1eaae4dfaa94\n\n{\"message\":\"No booking 9999.\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/abc"
+        ],
+        "out": "HTTP/1.1 404 Not Found\nContent-Length: 23\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 3abe4ca3628b07552c97e90c18cc62ee\n\n{\"message\":\"Not Found\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nGET     200  /api/bookings/5522  0.3ms\nGET     404  /api/bookings/9999  0.2ms\nGET     404  /api/bookings/abc  0.2ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "c76ca2932cda73d4": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings?status=pending"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 118\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 615e13b6cdc265bf50bb8d5c5a46cd7f\n\n{\"data\":[{\"id\":5522,\"guest\":\"Omar\",\"email\":\"omar@example.com\",\"check_in\":\"2027-02-02\",\"nights\":7,\"status\":\"pending\"}]}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings?status=deleted"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 228\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 654eb3ebcf8ec69688e8e9aa9d4f6c5d\n\n{\"data\":[{\"id\":5521,\"guest\":\"Lina\",\"email\":\"lina@example.com\",\"check_in\":\"2027-01-14\",\"nights\":3,\"status\":\"confirmed\"},{\"id\":5522,\"guest\":\"Omar\",\"email\":\"omar@example.com\",\"check_in\":\"2027-02-02\",\"nights\":7,\"status\":\"pending\"}]}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nGET     200  /api/bookings  0.4ms\nGET     200  /api/bookings  0.4ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "1e3b980993fd000e": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings?status=deleted"
+        ],
+        "out": "HTTP/1.1 422 Unprocessable Entity\nContent-Length: 101\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 10ff73c3bbf746680faf488fd3719956\n\n{\"errors\":{\"status\":[\"The selected status is invalid.\"]},\"message\":\"The selected status is invalid.\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings?status=pending"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 118\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 60ccff9bb216803bdaec577b5044b12b\n\n{\"data\":[{\"id\":5522,\"guest\":\"Omar\",\"email\":\"omar@example.com\",\"check_in\":\"2027-02-02\",\"nights\":7,\"status\":\"pending\"}]}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nGET     422  /api/bookings  0.4ms\nGET     200  /api/bookings  0.3ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "fe74de9be64004e4": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\":\"Sara\",\"email\":\"Sara@Example.COM\",\"check_in\":\"2027-03-01\",\"nights\":2}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 201 Created\nContent-Length: 113\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 6abd18b120b23ebb96d4c37539133803\n\n{\"data\":{\"id\":0,\"guest\":\"Sara\",\"email\":\"sara@example.com\",\"check_in\":\"2027-03-01\",\"nights\":2,\"status\":\"pending\"}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\":\"\",\"email\":\"nope\",\"check_in\":\"2027-02-30\",\"nights\":\"two\"}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 422 Unprocessable Entity\nContent-Length: 279\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: ea9438d667773eb313dd09651fc355d2\n\n{\"message\":\"The guest field is required. (and 3 more errors)\",\"errors\":{\"guest\":[\"The guest field is required.\"],\"email\":[\"The email field must be a valid email address.\"],\"check_in\":[\"The check in field must be a valid date.\"],\"nights\":[\"The nights field must be an integer.\"]}}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\":\"Sara\",",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 400 Bad Request\nContent-Length: 49\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 8fc42454f9d44e785513d185b6f4f0e0\n\n{\"message\":\"The request body is not valid JSON.\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    201  /api/bookings  0.5ms\nPOST    422  /api/bookings  0.6ms\nPOST    400  /api/bookings  0.1ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "b68305eb0aebdb8c": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-X",
+          "POST",
+          "-H",
+          "Content-Type: application/json",
+          "-d",
+          "{\"guest\":\"Sara\",\"email\":\"sara@example.com\",\"check_in\":\"2027-03-01\",\"nights\":2,\"id\":1,\"status\":\"confirmed\"}",
+          "http://127.0.0.1:8080/api/bookings"
+        ],
+        "out": "HTTP/1.1 201 Created\nContent-Length: 113\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 2a3679c818fb832b0c8c6eed99167c68\n\n{\"data\":{\"id\":0,\"guest\":\"Sara\",\"email\":\"sara@example.com\",\"check_in\":\"2027-03-01\",\"nights\":2,\"status\":\"pending\"}}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nPOST    201  /api/bookings  0.7ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "f8e4c66c8af942d0": {},
+  "054529e2b8e26a27": {
+    "commands": [
+      {
+        "args": [
+          "route:list",
+          "--path=api",
+          "--middleware"
+        ],
+        "out": "Method    URI                      Name            Handler\nGET|HEAD  /api/bookings            bookings.index  bookings.Index\n                                                   ⇂ apikeys.Required\nPOST      /api/bookings            bookings.store  bookings.Store\n                                                   ⇂ apikeys.Required\nGET|HEAD  /api/bookings/{booking}  bookings.show   bookings.Show\n                                                   ⇂ apikeys.Required\nANY       /api/{fallback...}                       go.laravel.com.notFound",
+        "exit": 0
+      }
+    ],
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 500 Internal Server Error\nContent-Length: 78\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: e510ec6e78d8fd401f6fefd44e1fe3bc\n\n{\"message\":\"apikeys: NORDIC_API_KEY is not set\",\"error\":\"*errors.errorString\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\ntime=2026-12-03T21:16:00.023+02:00 level=ERROR msg=\"apikeys: NORDIC_API_KEY is not set\" method=GET path=/api/bookings/5522 location=/tmp/go-playbook/app/apikeys/apikeys.go:20 type=*errors.errorString request_id=e510ec6e78d8fd401f6fefd44e1fe3bc\nGET     500  /api/bookings/5522  1.3ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "05cc53846cd4778b": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 401 Unauthorized\nContent-Length: 26\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: ca10c792ae64e9ee508481075a447682\n\n{\"message\":\"Unauthorized\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-H",
+          "Authorization: Bearer wrong",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 401 Unauthorized\nContent-Length: 26\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 6fa8ecbad644eb2ddc4a3e345905e2dd\n\n{\"message\":\"Unauthorized\"}"
+      },
+      {
+        "args": [
+          "-s",
+          "-i",
+          "-H",
+          "Authorization: Bearer nordic-local-key",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 200 OK\nContent-Length: 116\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 92030fb190745b9c41bd3fa75a7cd60c\n\n{\"data\":{\"id\":5522,\"guest\":\"Omar\",\"email\":\"omar@example.com\",\"check_in\":\"2027-02-02\",\"nights\":7,\"status\":\"pending\"}}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\nGET     401  /api/bookings/5522  0.2ms\nGET     401  /api/bookings/5522  0.1ms\nGET     200  /api/bookings/5522  0.3ms\nStopping. Waiting up to 20s for the work in progress."
+  },
+  "652990f405dfe936": {
+    "serve": [
+      {
+        "args": [
+          "-s",
+          "-i",
+          "http://127.0.0.1:8080/api/bookings/5522"
+        ],
+        "out": "HTTP/1.1 500 Internal Server Error\nContent-Length: 26\nContent-Type: application/json\nVary: Origin\nX-Content-Type-Options: nosniff\nX-Frame-Options: SAMEORIGIN\nX-Request-Id: 37d3f0fc420562eb249d16d58714e555\n\n{\"message\":\"Server Error\"}"
+      }
+    ],
+    "log": "Server running at `http://127.0.0.1:8080`. Press Ctrl+C to stop.\ntime=2026-12-03T21:16:06.992+02:00 level=ERROR msg=\"apikeys: NORDIC_API_KEY is not set\" method=GET path=/api/bookings/5522 location=/tmp/go-playbook/app/apikeys/apikeys.go:20 type=*errors.errorString request_id=37d3f0fc420562eb249d16d58714e555\nGET     500  /api/bookings/5522  0.3ms\nStopping. Waiting up to 20s for the work in progress."
   }
 }

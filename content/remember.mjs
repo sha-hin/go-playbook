@@ -37,4 +37,6 @@ export default {
   33: ['Test handlers with `httptest.NewRecorder`, clients with `httptest.NewServer`.', 'A production server has timeouts and stops with `Shutdown` on SIGTERM, inside the platform’s grace period.'],
   34: ['Answer long work with 202 and an id; a client reference plus a unique index makes a retried POST safe.', 'Background work uses its own context, lives in the database, and is resumed at startup.'],
   35: ['Integration tests run the real routes against a fresh database, and wait on the work, never on a timer.'],
+  36: ['Laravel Go runs only what `bootstrap.Options` lists: no folder is scanned, and a forgotten listener fails silently.', 'One binary is both the server and `artisan`: `./app` serves, `./app migrate` runs a command.', 'A handler is `func(r *web.Request) *web.Response`; answer with structs, so the JSON keeps its order.'],
+  37: ['Input goes into a struct with `r.Validate` or `r.Query`; copy each allowed field into the model by hand.', '`r.Query` drops a value that breaks a rule: for an API, check filters with `validation.Validate` and answer `web.InvalidErrors`.', 'Read secrets in `services.New` with an empty fallback, and fail where they are used, with the variable’s name.', 'Ship with `APP_DEBUG=false`.'],
 };

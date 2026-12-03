@@ -178,6 +178,7 @@ function resultHtml(b) {
   if (!r) return '';
   if (r.compiler) return outputBox('go build', codeHtml(r.compiler, 'goout'), 'compiler');
   const lint = r.lint ? [r.lint.vet && outputBox('go vet ./...', codeHtml(r.lint.vet, 'goout'), 'failed'), r.lint.staticcheck && outputBox('staticcheck ./...', codeHtml(r.lint.staticcheck, 'goout'), 'failed')].filter(Boolean).join('') : '';
+  if (b.app) return lint + appResultHtml(b, r);
   if (r.serve) {
     const quote = a => (/^[\w./:=@-]+$/.test(a) ? a : `'${a.replace(/'/g, "'\\''")}'`);   // ? and & need quotes in a shell
     const boxes = r.serve.map(({ args, out, wait }) => wait ? `<p class="wait">${esc(`${wait / 1000} s later:`)}</p>` : outputBox(`$ curl ${args.map(quote).join(' ')}`, codeHtml(out, 'http'), /^HTTP\/[\d.]+ [45]/.test(out) ? 'failed' : ''));
@@ -195,6 +196,24 @@ function resultHtml(b) {
   const input = run.showStdin && run.stdin !== undefined ? outputBox(run.showStdin, esc(run.stdin), 'input') : '';
   const exit = run.binary && r.exit ? `\n<span class="exit">exit code ${r.exit}</span>` : '';
   return lint + input + outputBox(cmd, codeHtml(text, 'goout') + exit, r.exit ? 'failed' : '');
+}
+// A Laravel Go app: its ./app commands, then the server with curl and any workers beside it, then the
+// commands after it, then go test.
+function appResultHtml(b, r) {
+  const quote = a => (/^[\w./:=@,-]+$/.test(a) ? a : `'${a.replace(/'/g, "'\\''")}'`);
+  const cmdBox = ({ args, out, exit }) => outputBox(['$ ./app', ...args.map(quote)].join(' '), codeHtml(out, 'goout') + (exit ? `\n<span class="exit">exit code ${exit}</span>` : ''), exit ? 'failed' : '');
+  let html = (r.commands || []).map(cmdBox).join('');
+  if (r.serve) {
+    html += r.serve.map(({ args, out, wait }) => wait ? `<p class="wait">${esc(`${wait / 1000} s later:`)}</p>` : outputBox(`$ curl ${args.map(quote).join(' ')}`, codeHtml(out, 'http'), /^HTTP\/[\d.]+ [45]/.test(out) ? 'failed' : '')).join('');
+    if (r.log) html += outputBox('the log of ./app (the server), after Ctrl-C', codeHtml(r.log, 'goout'), '');
+    for (const o of r.alongside || []) html += outputBox(`the log of ./app ${o.args.join(' ')}, after Ctrl-C`, codeHtml(o.log, 'goout'), '');
+  }
+  html += (r.after || []).map(cmdBox).join('');
+  if (r.test !== undefined) {
+    const t = b.test === true ? {} : b.test;
+    html += outputBox(['$ go test', ...(t.args || ['./...'])].join(' '), codeHtml(r.test, 'goout'), r.exit ? 'failed' : '');
+  }
+  return html;
 }
 const outputBox = (label, html, kind) => `<div class="output${kind ? ` ${kind}` : ''}"><span>${esc(label)}</span><pre><code>${html}</code></pre></div>`;
 
