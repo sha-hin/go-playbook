@@ -21,6 +21,8 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const PUBLISHED = '2026-12-03';
 const AUTHOR = { name: 'Mohamed Shahin', url: 'https://sha-hin.github.io' };
 // Umami Cloud website id (same account as the portfolio). Tracking only runs on sha-hin.github.io.
+// The tracker loads through the Cloudflare Worker "assets" (sha-hin/umami-proxy in the Cloudflare
+// account), so ad blockers that block cloud.umami.is do not stop it.
 const UMAMI_ID = '37b7903a-c779-475f-b20f-18fe98cd4d70';
 
 const version = file => createHash('sha256').update(readFileSync(join(ROOT, file))).digest('hex').slice(0, 10);
@@ -120,7 +122,7 @@ function page({ title, description, url, prefix, pageId, type, jsonld, main }) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="${prefix}assets/style.css?v=${V.css}">
-<script defer src="https://cloud.umami.is/script.js" data-website-id="${UMAMI_ID}" data-domains="sha-hin.github.io"></script>
+<script defer src="https://assets.sha-hin.workers.dev/a.js" data-host-url="https://assets.sha-hin.workers.dev" data-website-id="${UMAMI_ID}" data-domains="sha-hin.github.io"></script>
 <script type="application/ld+json">${JSON.stringify(jsonld)}</script>
 </head>
 <body data-page="${pageId}" data-prefix="${prefix}">
