@@ -21,8 +21,8 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const PUBLISHED = '2026-12-03';
 const AUTHOR = { name: 'Mohamed Shahin', url: 'https://sha-hin.github.io' };
 // Umami Cloud website id (same account as the portfolio). Tracking only runs on sha-hin.github.io.
-// The tracker loads through the Cloudflare Worker "assets" (sha-hin/umami-proxy in the Cloudflare
-// account), so ad blockers that block cloud.umami.is do not stop it.
+// The tracker and its events go through the Cloudflare Worker "assets" (assets.sha-hin.workers.dev),
+// so ad blockers that block cloud.umami.is do not drop visits.
 const UMAMI_ID = '37b7903a-c779-475f-b20f-18fe98cd4d70';
 
 const version = file => createHash('sha256').update(readFileSync(join(ROOT, file))).digest('hex').slice(0, 10);
