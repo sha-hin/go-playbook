@@ -1,6 +1,6 @@
 # Go Playbook: Go in 6 weeks, for Laravel developers
 
-**Live course:** https://sha-hin.github.io/go-playbook/
+**Live course:** https://sha-hin.dev/go-playbook/
 
 A free, day-by-day Go course for PHP and Laravel developers. Read and write Go, build real
 command-line tools, and plug Go into a Laravel app two ways: a worker that processes what Laravel
@@ -12,7 +12,7 @@ queues, and a `net/http` service Laravel calls over HTTP. Then build the same se
 - Every program on the site is built with Go 1.27.4 and checked with `go vet` and staticcheck, and every
   compiler error and output on the site is exactly what the go command printed
 
-By [Mohamed Shahin](https://sha-hin.github.io).
+By [Mohamed Shahin](https://sha-hin.dev).
 
 ## The tools you build
 
